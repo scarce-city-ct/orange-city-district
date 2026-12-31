@@ -5,9 +5,14 @@ import { EDGE, expandSides, LOT, pack, PAD, parcelFrame } from './layout.js'
 import { buildParcel } from './build.js'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
-const urls = import.meta.glob('../parcels/*/*.{glb,mp3}', { query: '?url', import: 'default', eager: true })
+const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
+const urls = import.meta.glob(['../parcels/*/*.{glb,mp3}', '../open/*/*.{glb,mp3}'], { query: '?url', import: 'default', eager: true })
 const built = new Map(Object.entries(designs).map(([f, load]) => [Number(f.split('/').at(-2)), load]))
 const query = new URLSearchParams(location.search)
+// An open call build has no parcel yet, so ?open=<name> tries it on an empty one.
+const TRY = 20, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+if (tryLoad) built.set(TRY, tryLoad)
+const folderOf = i => i === TRY && tryLoad ? `../open/${tried}` : `../parcels/${i}`
 const $ = id => document.getElementById(id)
 
 const { squares, width, height } = pack(expandSides(district))
@@ -55,17 +60,17 @@ function stream() {
     if (d < LOAD && !live.has(i)) {
       live.set(i, null)
       load().then(p => {
-        const b = buildParcel(p, name => urls[`../parcels/${i}/${name}`])
+        const b = buildParcel(p, name => urls[`${folderOf(i)}/${name}`])
         b.root.position.set(f.cx, 0, f.cz); scene.add(b.root)
         if (p.ground) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
-        live.set(i, { ...b, p, f })
+        live.set(i, { ...b, p, f, index: i })
         if (sounds) sounds.add(live.get(i))
       }).catch(e => console.error(`Parcel ${i}:`, e))
     } else if (d > DROP && live.get(i)) { sounds?.remove(live.get(i)); live.get(i).dispose(); live.delete(i) }
   }
 }
 
-const wanted = Number(query.get('parcel') ?? [...built.keys()].sort((a, b) => a - b)[0] ?? 1)
+const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? [...built.keys()].sort((a, b) => a - b)[0] ?? 1)
 const start = frames[wanted] ?? frames[0], R = .35, STEP = .55
 const player = { x: start.cx, y: 0, z: start.cz + start.size / 2 + 5, fall: 0, yaw: 0, pitch: .05 }
 if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x, y, z: start.cz + z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fixed: true }) }
@@ -101,8 +106,8 @@ function listen() {
   const listener = new THREE.AudioListener(); camera.add(listener)
   const loader = new THREE.AudioLoader()
   sounds = {
-    add(b) { b.audio = new Map(); for (const s of b.p.sounds ?? []) loader.loadAsync(urls[`../parcels/${b.p.parcel}/${s.file}`]).then(buffer => {
-      if (!live.get(b.p.parcel)) return
+    add(b) { b.audio = new Map(); for (const s of b.p.sounds ?? []) loader.loadAsync(urls[`${folderOf(b.index)}/${s.file}`]).then(buffer => {
+      if (!live.get(b.index)) return
       const a = new THREE.PositionalAudio(listener).setBuffer(buffer).setRefDistance(2).setMaxDistance(s.reach).setDistanceModel('linear').setVolume(s.volume ?? .6).setLoop(s.loop ?? true)
       a.position.set(...s.at); b.root.add(a); b.audio.set(s.id, a); if (s.loop ?? true) a.play() }, console.error) },
     remove(b) { for (const a of b.audio?.values() ?? []) { if (a.isPlaying) a.stop(); a.disconnect() } },
@@ -131,7 +136,7 @@ function look() {
 function use() {
   if (!target || leaving) return
   const { b, q } = target
-  if (q.action === 'portal') { const p = portals[q.target]; if (p?.parcel === b.p.parcel) { keys.clear(); offer(p) } return }
+  if (q.action === 'portal') { const p = portals[q.target]; if (p?.parcel === b.index) { keys.clear(); offer(p) } return }
   if (q.action === 'say') { $('said').textContent = q.text; $('said').hidden = false; saidUntil = clock.elapsedTime + 6 }
   else if (q.action === 'sound') { const a = b.audio?.get(q.target); if (a) a.isPlaying ? a.pause() : a.play() }
   else b.use(q)
@@ -144,7 +149,7 @@ function label() {
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
   $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : plazas.has(i) ? `Plaza ${i}` : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `Parcel ${i}, built by ${p.builder}` : plazas.has(i) ? 'Public space' : 'Not built yet'
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : plazas.has(i) ? 'Public space' : 'Not built yet'
   $('about').textContent = p?.about ?? ''
 }
 

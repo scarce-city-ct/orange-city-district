@@ -4,11 +4,24 @@ A walkable city on one Bitcoin block, built by the people who own its parcels.
 
 In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a 32 m square of a shared city. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
-> **Status: phase 1.** Parcels are given to invited builders. The map in this repo is a sample until the district is announced.
+> **Status: phase 1.** The first parcels are gifts. Some go to invited builders, and the best open call builds are considered for others. The map in this repo is a sample until the district is announced.
 
-## Build on your parcel
+## Open call: anyone can build
 
-You need an invitation with a parcel number. Then give your coding agent the prompt that came with it. It covers everything here:
+You don't need an invitation. Design a building, send it in, and the best ones are considered for a parcel.
+
+1. Fork this repo and run `npm install`.
+2. `npm run new -- open <your GitHub username>` starts your build in `open/<your GitHub username>/`.
+3. `npm run dev`, then open `http://localhost:5173/?open=<your GitHub username>` and walk around.
+4. Edit `parcel.json` in your folder. [AGENTS.md](AGENTS.md) lists every setting and the quality bar.
+5. `npm run check -- open/<your GitHub username>` until it says `ok`.
+6. Open a pull request that changes only your folder.
+
+We judge the idea, the shape from the street, the close-up detail, the way in and out, and whether there's something worth doing. One build per person. Sending one in doesn't guarantee a parcel. If yours is chosen, we give it a number and merge it there, then send you the parcel.
+
+## Build on an invited parcel
+
+If you were given a parcel number, use the prompt that came with your invitation. It covers everything here:
 
 1. Fork this repo and run `npm install`.
 2. `npm run new -- <parcel number> <your handle>` starts your parcel from a simple workshop.

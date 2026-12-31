@@ -82,7 +82,7 @@ export function checkParcel(p, index, build, files = [], portals = {}) {
 
   keys(p, 'root', 'parcel.json')
   if (p.version !== 1) bad('version', 'must be 1')
-  if (p.parcel !== index) bad('parcel', `must be ${index}, the same as the folder`)
+  if (p.parcel !== index) bad('parcel', index === 'open' ? 'must be "open" for an open call build' : `must be ${index}, the same as the folder`)
   text(p.name, 40, 'name')
   text(p.about, LIMITS.about, 'about')
   text(p.credits, 600, 'credits', false)

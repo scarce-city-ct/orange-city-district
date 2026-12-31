@@ -1,6 +1,9 @@
 # Instructions for building a parcel
 
-You are building one parcel in a shared, walkable city. Everything you make goes in `parcels/<number>/`. Change nothing else, or the pull request will be refused.
+You are building one parcel in a shared, walkable city. Everything you make goes in one folder. Change nothing else, or the pull request will be refused.
+
+- **Open call, no invitation:** work in `open/<GitHub username in lowercase>/`. Use `open <username>` with `npm run new`, `?open=<username>` in the browser, and `open/<username>` with `npm run check`. Keep `"parcel": "open"`.
+- **Invited, with a parcel number:** work in `parcels/<number>/`. The commands below use this form.
 
 ## Rules
 
@@ -28,7 +31,7 @@ For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, 
 
 | Field | What it does |
 | --- | --- |
-| `version`, `parcel` | Always `1`, and your parcel number |
+| `version`, `parcel` | Always `1`, and your parcel number or `"open"` |
 | `name`, `about`, `builder`, `credits` | Shown to visitors. `about` is up to 280 characters |
 | `ground` | Colour of your build area |
 | `parts` | Shapes: `box`, `cylinder`, `cone`, `sphere`, `torus`, `plane` |
@@ -71,8 +74,8 @@ Look at screenshots from the street, the entrance, inside and above after every 
 ## Send it in
 
 1. `npm run check -- <number>` says `ok`.
-2. Commit only `parcels/<number>/`.
-3. Open a pull request titled `Parcel <number>: <name>` from the GitHub account your parcel is reserved for, and fill in the form.
+2. Commit only your folder.
+3. Open a pull request titled `Parcel <number>: <name>` or `Open call: <name>` from your own GitHub account, and fill in the form.
 4. Say honestly what you couldn't check.
 
 Never put a wallet address in the pull request, the files or a comment.

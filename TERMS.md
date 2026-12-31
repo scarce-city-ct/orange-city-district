@@ -6,6 +6,8 @@
 
 **2. How you receive a gifted parcel.** Orange City reserves a number for you. The parcel is transferred after your first build is approved and merged. A reservation ends after 21 days without a pull request, or if Orange City withdraws it before the merge.
 
+Anyone can send in an open call build. Orange City judges them on quality and may give parcels to the builders it chooses. Sending one in doesn't guarantee a parcel, costs nothing and creates no obligation on either side. Builds that aren't chosen stay the builder's.
+
 **3. Public edge.** The outer 3 m on every side of a parcel is public ground. Nothing may be built there. Orange City may use it at any time for streets, games, events and artifact drops.
 
 **4. Artifact drops.** Orange City may place digital artifacts in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop. Orange City won't cover or change an approved build to do this, and each placement is temporary. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
@@ -22,4 +24,4 @@
 
 **10. Changes.** Orange City can update these terms for new parcels. A change that reduces the rights of existing holders applies to them only if they agree.
 
-**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on gifted parcels, whether the terms bind a buyer on resale, and age and country limits.
+**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on gifted parcels, contest rules for the open call, whether the terms bind a buyer on resale, and age and country limits.
