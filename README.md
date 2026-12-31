@@ -16,6 +16,8 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 Anyone can send in a build. If we accept it, the parcel is yours. There's nothing to buy.
 
+**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. You can keep improving it while we review.
+
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
 1. Press **Download the starter**, and give the file to your coding agent with your idea and a link to [AGENTS.md](AGENTS.md).
@@ -42,8 +44,9 @@ We look for a clear idea, a shape you'd recognize from the street, detail up clo
 
 The parcels we're opening now all touch Central Park. They're 32 m or 48 m wide. That follows from the Bitcoin block, so we can't change it.
 
-- **Everyone builds to the same brief: 26 x 26 m.** It fits all of them, so you don't need to know your parcel first.
-- **We settle on the parcel with you when we accept your build,** and you get a chance to adjust it before it goes up. On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later.
+- **Pick any open parcel.** They're the glowing ones on the map at [orange.city](https://orange.city). Tap one for its number and put it in your pull request. If someone else already has it, we'll settle on another with you.
+- **Everyone builds to the same brief: 26 x 26 m.** It fits every open parcel, so you can change your mind.
+- **You get a chance to adjust your build before it goes up.** On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later.
 - **Your entrance faces the park.** On the south side we turn the parcel around for you.
 
 ## Change your build later
