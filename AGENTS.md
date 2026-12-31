@@ -23,6 +23,8 @@ npm run dev                         then open http://localhost:5173/?parcel=<num
 npm run check -- <number>
 ```
 
+No terminal? The city page has a **Test your build** button that runs the same checks and shows the build in place. Tell your human to choose the folder there. In Chrome and Edge it follows every change you save.
+
 Read `parcels/<number>/parcel.json` first. It's a working building that uses most features.
 
 For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, then degrees. `&view=16,9,24,32,-14` shows the front from a corner, and `&view=0,1.7,3,0,0` stands inside.

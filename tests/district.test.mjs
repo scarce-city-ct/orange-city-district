@@ -7,6 +7,7 @@ import { checkFolder, checkScope, district } from '../tools/check.mjs'
 import { EDGE, expandSides, LOT, OPEN_SIDE, pack, parcelFrame, parcelSide } from '../src/layout.js'
 import { badText, checkParcel } from '../src/parcel.js'
 import { inspectGlb } from '../src/glb.js'
+import { checkFiles } from '../src/check.js'
 
 const base = () => JSON.parse(readFileSync(new URL('../parcels/_template/parcel.json', import.meta.url)))
 const problems = change => { const p = base(); change(p); return checkParcel(p, 1, 26, ['a.glb', 'a.mp3']).join('\n') }
@@ -123,4 +124,11 @@ test('an open call build fits every first parcel', () => {
   const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
   assert.equal(open, 26)
   for (const i of district.first) assert(parcelFrame(squares[i]).build >= open)
+})
+test('the browser and the command line give the same answer', () => {
+  const p = base(); p.parcel = 'open'; const go = q => checkFiles(new Map([['parcel.json', new TextEncoder().encode(JSON.stringify(q))]]), 'open', 26).problems
+  assert.deepEqual(go(p), [])
+  p.about = 'Mint now'; assert.match(go(p).join(), /wallet or mint wording/)
+  assert.match(checkFiles(new Map([['parcel.json', new TextEncoder().encode('{')]]), 'open', 26).problems.join(), /not valid JSON/)
+  assert.match(checkFiles(new Map(), 'open', 26).problems.join(), /missing/)
 })

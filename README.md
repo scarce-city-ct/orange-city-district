@@ -16,6 +16,17 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park.
 
+**The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
+
+1. Press **Download the starter**, and give the file to your coding agent with your idea and a link to [AGENTS.md](AGENTS.md).
+2. Put the result in a folder and choose it on the page. The page runs the same checks as we do, then puts your build beside the park so you can walk through it.
+3. If something fails, **Copy for my agent** gives you the list to paste back. In Chrome and Edge the city updates by itself each time the folder changes.
+4. When you like it, press **Save photos**. Then fork this repo on GitHub, upload your files to `open/<your GitHub username>/` and open a pull request with the photo.
+
+Your files stay on your computer until you upload them. Once they're in your fork, add `?from=<your GitHub username>` to the city's address to share a preview with anyone.
+
+**With the command line,** if you or your agent prefer it:
+
 1. Fork this repo and run `npm install`.
 2. `npm run new -- open <your GitHub username>` starts your build in `open/<your GitHub username>/`.
 3. `npm run dev`, then open `http://localhost:5173/?open=<your GitHub username>` and walk around.

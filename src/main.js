@@ -3,6 +3,9 @@ import district from '../district/district.json'
 import { portals } from '../district/portals.json'
 import { EDGE, expandSides, LOT, OPEN_SIDE, pack, PAD, parcelFrame } from './layout.js'
 import { buildParcel } from './build.js'
+import { makePark } from './park.js'
+import { makeTester } from './tester.js'
+import { makeSky, SUN } from './sky.js'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
 const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
@@ -12,9 +15,13 @@ const query = new URLSearchParams(location.search)
 const { squares, width, height } = pack(expandSides(district))
 const park = new Set(district.park), first = new Set(district.first), turned = new Set(district.turned)
 // An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
-const TRY = district.first.find(i => squares[i].s === OPEN_SIDE && !built.has(i)) ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
+const free = district.first.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = free.find(i => !turned.has(i) && facesPark(i)) ?? free.find(facesPark) ?? free[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
+// `trial` is a build someone is testing in this browser. Its files never leave their computer.
+let trial
 const folderOf = i => i === TRY && tryLoad ? `../open/${tried}` : `../parcels/${i}`
+const fileUrl = (i, name) => i === TRY && trial ? trial.urls.get(name) : urls[`${folderOf(i)}/${name}`]
 const $ = id => document.getElementById(id)
 
 // `dir` is -1 for parcels turned half way round, so that their front (+z) still faces the park.
@@ -31,15 +38,15 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDraw
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.shadowMap.enabled = true
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
-scene.background = new THREE.Color('#8a6374'); scene.fog = new THREE.Fog('#8a6374', 70, 460)
-scene.add(new THREE.HemisphereLight('#d9cbe6', '#7a5a48', 2.6))
-const sun = new THREE.DirectionalLight('#ffc48a', 3)
+const sky = makeSky(scene, renderer)
+scene.add(new THREE.HemisphereLight('#cfd3f0', '#7d6a48', 1.1))
+const sun = new THREE.DirectionalLight('#ffd09a', 3.4)
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 })
 scene.add(sun, sun.target)
 
-// Street, then one instanced draw each for the lots and drop pads. Park parcels join up into one lawn.
-const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: '#4a4450', roughness: .92 }))
+// Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
+const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: '#5a5560', roughness: .95 }))
 street.rotation.x = -Math.PI / 2; street.receiveShadow = true; scene.add(street)
 const flat = (count, color, y) => {
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: .85 }), count)
@@ -47,13 +54,15 @@ const flat = (count, color, y) => {
 }
 const lots = flat(frames.length, '#ffffff', .012), pads = flat(frames.length, '#c9702a', .008), mat = new THREE.Matrix4()
 frames.forEach((f, i) => {
-  const lawn = park.has(i), w = lawn ? f.size : f.build, pad = lawn ? 0 : PAD * .8
+  const lawn = park.has(i), w = lawn ? 0 : f.build, pad = lawn ? 0 : PAD * .8
   lots.setMatrixAt(i, mat.makeScale(w, 1, w).setPosition(f.cx, 0, f.cz))
-  lots.setColorAt(i, new THREE.Color(lawn ? '#4f7a45' : first.has(i) ? '#8a6a4c' : '#6d6470'))
+  lots.setColorAt(i, new THREE.Color(first.has(i) ? '#a9764a' : '#8b8078'))
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
-const live = new Map(), LOAD = 110, DROP = 140
+const garden = makePark(scene, { district, squares, frames, width, height, built, camera })
+// The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
+const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
 let sounds
 function stream() {
   for (const [i, load] of built) {
@@ -63,7 +72,7 @@ function stream() {
     if (d < LOAD && !live.has(i)) {
       live.set(i, null)
       load().then(p => {
-        const b = buildParcel(p, name => urls[`${folderOf(i)}/${name}`])
+        const b = buildParcel(p, name => fileUrl(i, name))
         b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
         scene.add(b.root)
         if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
@@ -74,8 +83,8 @@ function stream() {
   }
 }
 
-const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? [...built.keys()].sort((a, b) => a - b)[0] ?? 1)
-const start = frames[wanted] ?? frames[0], R = .35, STEP = .55
+const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? -1)
+const start = frames[wanted] ?? { cx: 846, cz: 700, size: 0, dir: 1 }, R = .35, STEP = .55
 const player = { x: start.cx, y: 0, z: start.cz + start.dir * (start.size / 2 + 5), fall: 0, yaw: start.dir < 0 ? Math.PI : 0, pitch: .05 }
 if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x * start.dir, y, z: start.cz + z * start.dir, yaw: yaw * Math.PI / 180 + (start.dir < 0 ? Math.PI : 0), pitch: pitch * Math.PI / 180, fixed: true }) }
 
@@ -85,11 +94,12 @@ function near(fn) {
 }
 const blocked = (x, z) => { const px = player.x, pz = player.z; player.x = x; player.z = z
   const hit = near((s, lx, lz) => Math.abs(lx - s.at[0]) < s.half[0] + R && Math.abs(lz - s.at[2]) < s.half[2] + R && s.at[1] + s.half[1] > player.y + STEP && s.at[1] - s.half[1] < player.y + 1.75)
-  player.x = px; player.z = pz; return hit }
-const floor = () => { let y = 0; near((s, lx, lz) => { const t = s.at[1] + s.half[1]; if (Math.abs(lx - s.at[0]) < s.half[0] + R * .6 && Math.abs(lz - s.at[2]) < s.half[2] + R * .6 && t <= player.y + STEP + .01) y = Math.max(y, t) }); return y }
+  player.x = px; player.z = pz; return hit || garden.blocked(x, z) }
+const floor = () => { let y = garden.floor(player.x, player.z); near((s, lx, lz) => { const t = s.at[1] + s.half[1]; if (Math.abs(lx - s.at[0]) < s.half[0] + R * .6 && Math.abs(lz - s.at[2]) < s.half[2] + R * .6 && t <= player.y + STEP + .01) y = Math.max(y, t) }); return y }
 
 const keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen() })
+const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen() })
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus(); listen()
@@ -110,7 +120,7 @@ function listen() {
   const listener = new THREE.AudioListener(); camera.add(listener)
   const loader = new THREE.AudioLoader()
   sounds = {
-    add(b) { b.audio = new Map(); for (const s of b.p.sounds ?? []) loader.loadAsync(urls[`${folderOf(b.index)}/${s.file}`]).then(buffer => {
+    add(b) { b.audio = new Map(); for (const s of b.p?.sounds ?? []) loader.loadAsync(fileUrl(b.index, s.file)).then(buffer => {
       if (!live.get(b.index)) return
       const a = new THREE.PositionalAudio(listener).setBuffer(buffer).setRefDistance(2).setMaxDistance(s.reach).setDistanceModel('linear').setVolume(s.volume ?? .6).setLoop(s.loop ?? true)
       a.position.set(...s.at); b.root.add(a); b.audio.set(s.id, a); if (s.loop ?? true) a.play() }, console.error) },
@@ -157,11 +167,39 @@ function label() {
   $('about').textContent = p?.about ?? ''
 }
 
+// Testing a build: drop a folder on the page and walk around it.
+const drop = i => { const b = live.get(i); if (b) { sounds?.remove(b); b.dispose() } live.delete(i) }
+const VIEWS = { Street: [0, 1.7, 21, 0, 4], Entrance: [3, 1.7, 9, 14, 2], Above: [20, 17, 24, 38, -30], Behind: [-18, 7, -22, 218, -12] }
+function stand(name) {
+  const f = frames[TRY], [x, y, z, yaw, pitch] = VIEWS[name], r = Math.PI / 180
+  Object.assign(player, { x: f.cx + x * f.dir, y: name === 'Street' || name === 'Entrance' ? 0 : y, z: f.cz + z * f.dir, yaw: yaw * r + (f.dir < 0 ? Math.PI : 0), pitch: pitch * r, fall: 0, fixed: name === 'Above' || name === 'Behind' })
+}
+makeTester({
+  query, portals, build: frames[TRY].build,
+  show(p, files) {
+    for (const u of trial?.urls.values() ?? []) URL.revokeObjectURL(u)
+    const again = !!trial; trial = { urls: new Map([...files].map(([n, b]) => [n, URL.createObjectURL(new Blob([b], { type: n.endsWith('.mp3') ? 'audio/mpeg' : 'model/gltf-binary' }))])) }
+    drop(TRY); built.set(TRY, async () => p); where = -2; streamed = -1
+    if (!again) stand('Street')
+  },
+  stand, views: Object.keys(VIEWS),
+  /** Four views in one picture, for the pull request. */
+  async photos() {
+    const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix()
+    Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
+    renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
+    return new Promise(done => sheet.toBlob(done, 'image/png'))
+  },
+  resume() { player.fixed = false; canvas.focus() },
+})
+
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
 addEventListener('resize', resize); resize()
 
 const clock = new THREE.Clock(); let streamed = -1
 renderer.setAnimationLoop(() => {
+  if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime
   if (t - streamed > .4) { streamed = t; stream(); label() }
   const on = (...k) => k.some(c => keys.has(c))
@@ -176,12 +214,15 @@ renderer.setAnimationLoop(() => {
     player.fall -= 14 * dt; player.y += player.fall * dt
     if (player.y <= g || (player.fall <= 0 && player.y - g < STEP * .6 && player.fall > -3)) { player.y = g; player.fall = 0 }
   }
-  camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
-  sun.target.position.set(player.x, 0, player.z); sun.position.set(player.x - 42, 58, player.z + 34)
-  street.position.set(player.x, 0, player.z)
-  for (const b of live.values()) b?.tick(t, dt)
+  draw(t, dt)
   look(); if (t > saidUntil) $('said').hidden = true
-  renderer.render(scene, camera)
   canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i)))
 })
-Object.assign(globalThis, { district: { player, live, frames } }) // For previews and tests.
+function draw(t, dt) {
+  camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
+  sun.target.position.set(player.x, 0, player.z); sun.position.set(player.x + SUN.x * 80, SUN.y * 80, player.z + SUN.z * 80); sky.position.set(player.x, 0, player.z)
+  street.position.set(player.x, 0, player.z)
+  for (const b of live.values()) b?.tick(t, dt)
+  renderer.render(scene, camera)
+}
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer } }) // For previews and tests.
