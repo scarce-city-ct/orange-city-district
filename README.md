@@ -75,3 +75,7 @@ The full version is in [TERMS.md](TERMS.md).
 ## Who runs it
 
 Orange City reviews every pull request. Automatic checks and a review agent look first, and a person decides on every first build.
+
+## License
+
+The city's code is under the [MIT license](LICENSE). Builds are not: your build stays yours, under section 5 of the [terms](TERMS.md). [NOTICE.md](NOTICE.md) lists what else is left out, including the PepeFlyers statue and the Orange City name and logo.

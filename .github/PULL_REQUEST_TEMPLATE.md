@@ -7,6 +7,7 @@
 - [ ] I walked in and back out
 - [ ] I changed only my own folder
 - [ ] I have the right to share everything in it, and outside work is listed in `credits`
+- [ ] I understand that my build stays mine, and Orange City may use it as section 5 of TERMS.md says
 - [ ] There is no wallet address in this pull request
 
 **Not checked:**
