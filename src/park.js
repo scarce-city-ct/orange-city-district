@@ -82,8 +82,10 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   surf.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uWave: { value: ripple }, uFlow: flow })
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = (modelMatrix * vec4(position, 1.)).xyz;')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform sampler2D uWave; uniform float uFlow;').replace('#include <normal_fragment_maps>', `
-      { vec2 p = vAt.xz; float d = length(vAt - cameraPosition); vec2 a = texture2D(uWave, mat2(.8, .6, -.6, .8) * p * .117 + uFlow * vec2(.018, .011)).xy + texture2D(uWave, mat2(.39, -.92, .92, .39) * p * .283 - uFlow * vec2(.021, .015)).xy + texture2D(uWave, mat2(.97, -.24, .24, .97) * p * .037 + uFlow * .004).xy - 1.5;
-        a *= mix(.3, .035, smoothstep(2., 75., d)); normal = normalize(mat3(viewMatrix) * vec3(a.x, 1., a.y)); }`) }
+      { vec2 p = vAt.xz; float d = length(vAt - cameraPosition);
+        p += (texture2D(uWave, p * .0111 + uFlow * .0017).xy - .5) * 9. + (texture2D(uWave, p.yx * .031 - uFlow * .003).xy - .5) * 3.;
+        vec2 a = (texture2D(uWave, mat2(.8, .6, -.6, .8) * p * .117 + uFlow * vec2(.018, .011)).xy - .5) * (1. - .75 * smoothstep(15., 90., d)) + (texture2D(uWave, mat2(.39, -.92, .92, .39) * p * .283 - uFlow * vec2(.021, .015)).xy - .5) * (1. - smoothstep(6., 42., d)) + (texture2D(uWave, mat2(.97, -.24, .24, .97) * p * .037 + uFlow * .004).xy - .5) * .8;
+        a *= mix(.3, .06, smoothstep(2., 75., d)); normal = normalize(mat3(viewMatrix) * vec3(a.x, 1., a.y)); }`) }
   add(blob(0, .06), surf)
   const { barkMat, heartMat, leafMat, wind } = foliage()
   const parts = { rock: [], pad: [], bloom: [], tuft: [], petalA: [], petalB: [], bench: [], lamp: [], globe: [], oak: [], poplar: [], citrus: [] }
@@ -100,7 +102,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   const tree = bigTree(barkMat, heartMat, leafMat); tree.position.set(LAKE.x, .4, LAKE.z); scene.add(tree)
   const lit = district.first.filter(i => built.has(i)).length
   const fruit = new THREE.SphereGeometry(.42, 18, 12), on = new THREE.MeshStandardMaterial({ color: '#ff8a1c', emissive: '#ff6a00', emissiveIntensity: 1.9, roughness: .5 }), off = new THREE.MeshStandardMaterial({ color: '#d9822b', roughness: .55 })
-  for (let i = 0; i < 21; i++) { const a = i * 2.39996, r = 5.7 - (i % 3) * .55, o = new THREE.Mesh(fruit, i < lit ? on : off); o.position.set(LAKE.x + Math.cos(a) * r, 6.1 + (i / 20) * 4.6 - (i % 3) * .3, LAKE.z + Math.sin(a) * r * .96); o.castShadow = true; scene.add(o) }
+  for (let i = 0; i < 21; i++) { const a = i * 2.39996, r = 5.05 - (i % 3) * .5, o = new THREE.Mesh(fruit, i < lit ? on : off); o.position.set(LAKE.x + Math.cos(a) * r, 6.1 + (i / 20) * 4.6 - (i % 3) * .3, LAKE.z + Math.sin(a) * r * .96); o.castShadow = true; scene.add(o) }
 
   const onIsland = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < ISLAND - 1
   // Two arched bridges, north and south.
