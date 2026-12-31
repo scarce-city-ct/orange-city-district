@@ -9,7 +9,7 @@ const REPO = 'orange-city-district'
 export function makeTester({ query, portals, build, show, stand, views, photos, resume }) {
   let folder, stamp = '', timer
   const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props })
-  const open = on => { $('panel').hidden = !on; $('test').hidden = on; if (on) $('pick').focus(); else resume() }
+  const open = on => { $('panel').hidden = !on; $('tools').hidden = on; if (on) $('pick').focus(); else resume() }
   $('test').addEventListener('click', () => open(true)); $('shut').addEventListener('click', () => open(false))
 
   /** Checks the files and, if they pass, puts the build in the city. */

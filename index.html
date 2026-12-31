@@ -18,18 +18,19 @@
   #leave h2{margin:0 0 4px;font-size:18px} #leave p{margin:0 0 16px;color:#d9cdbf}
   #leave a,#leave button{display:inline-block;font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;margin-right:8px;text-decoration:none;cursor:pointer}
   #leave a{background:#ff9a3c;color:#1d1206} #leave button{background:none;color:inherit}
-  #test{position:fixed;right:16px;top:16px;font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;cursor:pointer}
+  #tools{position:fixed;right:16px;top:16px;display:flex;gap:8px}
+  #go,#test{font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;cursor:pointer}
   #panel{position:fixed;right:16px;top:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:10px;padding:18px}
   #panel h2{margin:0 0 6px;font-size:18px;padding-right:32px} #panel p{margin:0 0 12px;color:#d9cdbf}
   #panel button,#panel .file{display:inline-block;font:inherit;font-weight:600;padding:8px 13px;border-radius:7px;border:1px solid #ff9a3c;background:none;color:inherit;cursor:pointer;margin:0 6px 8px 0}
   #panel .main{background:#ff9a3c;color:#1d1206} #panel #shut{position:absolute;right:12px;top:12px;margin:0;border:0;padding:4px 10px;font-size:18px}
   #panel summary{cursor:pointer;margin:4px 0 8px} #panel textarea{width:100%;height:110px;box-sizing:border-box;background:#0e0b12;color:inherit;border:1px solid #6d6172;border-radius:7px;font:12px/1.4 ui-monospace,monospace;padding:8px}
   #result{border-top:1px solid #4a4150;margin-top:6px;padding-top:12px} #result strong{display:block;margin-bottom:6px} #result.ok strong{color:#8fe3a4} #result.bad strong{color:#ffb199} #result ul{margin:0 0 12px;padding-left:18px} #result li{margin-bottom:5px;overflow-wrap:anywhere}
-  #panel :focus-visible,#test:focus-visible{outline:2px solid #fff;outline-offset:2px} .file input{position:absolute;opacity:0;width:1px;height:1px} .file:focus-within{outline:2px solid #fff;outline-offset:2px}
+  #panel :focus-visible,#tools :focus-visible{outline:2px solid #fff;outline-offset:2px} .file input{position:absolute;opacity:0;width:1px;height:1px} .file:focus-within{outline:2px solid #fff;outline-offset:2px}
   #shots{display:block;width:100%;border-radius:7px;margin-bottom:10px}
   #drop{position:fixed;inset:12px;border:3px dashed #ff9a3c;border-radius:14px;background:#17131cb3;display:grid;place-items:center;font-size:24px;font-weight:650;pointer-events:none}
   #notice{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#ff9a3c;color:#1d1206;font-weight:600;border-radius:7px;padding:6px 14px;max-width:calc(100vw - 64px);text-align:center}
-  @media (max-width:700px){#keys{display:none}}
+  @media (max-width:700px){#keys{display:none} .hud{top:68px}}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -40,7 +41,12 @@
 <div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use</div>
 <div id="leave" role="dialog" aria-labelledby="leave-where" hidden><h2 id="leave-where"></h2><p id="leave-host"></p><a id="leave-go" target="_blank" rel="noopener noreferrer">Go</a><button id="leave-stay">Stay here</button></div>
 <button id="use" hidden>Use</button>
-<button id="test">Test your build</button>
+<div id="tools">
+  <select id="go" aria-label="Go to a place">
+    <option value="">Go to</option><option value="flyer">The Flyer</option><option value="terminus">Terminus tribute</option><option value="tree">The first tree</option><option value="orchard">Orange orchard</option><option value="lake">Lake</option>
+  </select>
+  <button id="test">Test your build</button>
+</div>
 <section id="panel" aria-labelledby="panel-title" hidden>
   <button id="shut" aria-label="Close">×</button>
   <h2 id="panel-title">Test your build</h2>

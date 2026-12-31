@@ -84,9 +84,16 @@ function stream() {
 }
 
 const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? -1)
-const start = frames[wanted] ?? { cx: 846, cz: 700, size: 0, dir: 1 }, R = .35, STEP = .55
+const start = frames[wanted] ?? { cx: 846, cz: 700, size: 0, dir: 1 }
+// Places in the park: x, z, turn and tilt. #flyer at the end of the address starts you there.
+const PLACES = { flyer: [736, 688, 90, 13], terminus: [960, 676, 0, 9], tree: [846, 647, 0, 9], orchard: [1120, 690, 40, 2], lake: [846, 700, 0, 3] }, R = .35, STEP = .55
 const player = { x: start.cx, y: 0, z: start.cz + start.dir * (start.size / 2 + 5), fall: 0, yaw: start.dir < 0 ? Math.PI : 0, pitch: .05 }
 if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x * start.dir, y, z: start.cz + z * start.dir, yaw: yaw * Math.PI / 180 + (start.dir < 0 ? Math.PI : 0), pitch: pitch * Math.PI / 180, fixed: true }) }
+
+function goTo(name) {
+  const [x, z, yaw, pitch] = PLACES[name]
+  Object.assign(player, { x, y: garden.floor(x, z), z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fall: 0, fixed: false }); streamed = -1
+}
 
 function near(fn) {
   for (const b of live.values()) if (b && Math.abs(player.x - b.f.cx) < b.f.size / 2 + 4 && Math.abs(player.z - b.f.cz) < b.f.size / 2 + 4) for (const s of b.solids) if (s.on && fn(s, (player.x - b.f.cx) * b.f.dir, (player.z - b.f.cz) * b.f.dir, b)) return true
@@ -97,7 +104,8 @@ const blocked = (x, z) => { const px = player.x, pz = player.z; player.x = x; pl
   player.x = px; player.z = pz; return hit || garden.blocked(x, z) }
 const floor = () => { let y = garden.floor(player.x, player.z); near((s, lx, lz) => { const t = s.at[1] + s.half[1]; if (Math.abs(lx - s.at[0]) < s.half[0] + R * .6 && Math.abs(lz - s.at[2]) < s.half[2] + R * .6 && t <= player.y + STEP + .01) y = Math.max(y, t) }); return y }
 
-const keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
+let streamed = -1
+const clock = new THREE.Clock(), keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen() })
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
@@ -197,7 +205,11 @@ makeTester({
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
 addEventListener('resize', resize); resize()
 
-const clock = new THREE.Clock(); let streamed = -1
+const placed = location.hash.slice(1) || document.documentElement.dataset.start
+if (Object.hasOwn(PLACES, placed) && !query.has('view') && !frames[wanted]) goTo(placed)
+addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
+$('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
+
 renderer.setAnimationLoop(() => {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime
