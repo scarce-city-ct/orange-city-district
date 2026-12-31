@@ -4,17 +4,17 @@ A walkable city on one Bitcoin block, built by the people who own its parcels.
 
 In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a square in a shared city, 16 to 112 m wide. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
-> **Status: phase 1.** We're choosing the first 21 builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
+> **Status: phase 1.** We're taking builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
 
 ## This is an experiment
 
-We have ideas about where this goes, and we're keeping an open mind. What people build in the first 21 parcels will shape what comes next, so expect the rules, the map and the plans to change.
+We have ideas about where this goes, and we're keeping an open mind. What people build first will shape what comes next, so expect the rules, the map and the plans to change.
 
 **No parcels are for sale.** We won't sell any until we have a concrete plan and have published it here. If someone offers to sell you a parcel on our behalf, it isn't us.
 
-## Open call: the first 21 builds
+## Build it, own it
 
-Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park, as a gift. There's nothing to buy.
+Anyone can send in a build. If we accept it, the parcel is yours. There's nothing to buy.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
@@ -34,20 +34,17 @@ Your files stay on your computer until you upload them. Once they're in your for
 5. `npm run check -- open/<your GitHub username>` until it says `ok`.
 6. Open a pull request that changes only your folder.
 
-### How we choose
+### How we review
 
-We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Sending one in doesn't guarantee a parcel.
+We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. We don't accept every build.
 
-### Picking your parcel
+### Where your build goes
 
-The 21 parcels all touch the park, but they aren't all the same size: 12 are 32 m wide and 9 are 48 m. That follows from the Bitcoin block, so we can't change it.
+The parcels we're opening now all touch Central Park. They're 32 m or 48 m wide. That follows from the Bitcoin block, so we can't change it.
 
-- **Everyone builds to the same brief: 26 x 26 m.** It fits all 21 parcels, so you don't need to know which one you'll get.
-- **Builders choose in the order we rank the builds.** Our top pick chooses first.
-- **We place your build and you get 5 days to adjust it.** On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later. You don't have to.
+- **Everyone builds to the same brief: 26 x 26 m.** It fits all of them, so you don't need to know your parcel first.
+- **We settle on the parcel with you when we accept your build,** and you get a chance to adjust it before it goes up. On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later.
 - **Your entrance faces the park.** On the south side we turn the parcel around for you.
-
-Then we merge it. If we can't reach you for 14 days, the parcel goes to the next builder on our list.
 
 ## Change your build later
 

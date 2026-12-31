@@ -192,7 +192,7 @@ function label() {
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
   $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : first.has(i) ? 'Reserved for one of the first 21 builders' : 'Not built yet'
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : first.has(i) ? 'Open to build on' : 'Not open yet'
   $('about').textContent = p?.about ?? ''
 }
 

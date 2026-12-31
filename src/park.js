@@ -208,7 +208,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   let last = -9, moved = true
   return {
     paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
-    interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `Twenty-one oranges, one for each of the first 21 builders. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit.` : 'None are lit yet.'} One lights up each time a build joins the city.` }],
+    interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city beside the park. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
     /** The lake stops you, unless you're on a bridge or the island. */
     blocked: (x, z) => inLake(x, z, .6) && !onIsland(x, z) && onDeck(x, z) < 0,
     floor: (x, z) => { const d = onDeck(x, z); return d >= 0 ? d : onIsland(x, z) ? .46 : 0 },
