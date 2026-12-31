@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import district from '../district/district.json'
 import { portals } from '../district/portals.json'
-import { EDGE, expandSides, LOT, OPEN_SIDE, pack, PAD, parcelFrame } from './layout.js'
+import { EDGE, expandSides, LOT, openParcels, OPEN_SIDE, pack, PAD, parcelFrame, turnedParcels } from './layout.js'
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
@@ -15,10 +15,10 @@ const urls = import.meta.glob(['../parcels/*/*.{glb,mp3}', '../open/*/*.{glb,mp3
 const built = new Map(Object.entries(designs).map(([f, load]) => [Number(f.split('/').at(-2)), load]))
 const query = new URLSearchParams(location.search)
 const { squares, width, height } = pack(expandSides(district))
-const park = new Set(district.park), first = new Set(district.first), turned = new Set(district.turned)
+const park = new Set(district.park), canPick = new Set(openParcels(squares, district.park)), turned = new Set(turnedParcels(squares, district.park))
 // An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
 const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
-const free = district.first.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = free.find(i => !turned.has(i) && facesPark(i)) ?? free.find(facesPark) ?? free[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const free = district.gates.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = free.find(i => !turned.has(i) && facesPark(i)) ?? free.find(facesPark) ?? free[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 // `trial` is a build someone is testing in this browser. Its files never leave their computer.
 let trial
@@ -60,7 +60,7 @@ const lots = flat(frames.length, '#ffffff', .012, 'gravel'), pads = flat(frames.
 frames.forEach((f, i) => {
   const lawn = park.has(i), w = lawn ? 0 : f.build, pad = lawn ? 0 : PAD * .8
   lots.setMatrixAt(i, mat.makeScale(w, 1, w).setPosition(f.cx, 0, f.cz))
-  lots.setColorAt(i, new THREE.Color(first.has(i) ? '#a9764a' : '#8b8078'))
+  lots.setColorAt(i, new THREE.Color(canPick.has(i) ? '#9c8069' : '#857b75'))
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
@@ -192,7 +192,7 @@ function label() {
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
   $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : first.has(i) ? 'Open to build on' : 'Not open yet'
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : canPick.has(i) ? 'Free. Yours to pick if we accept your build' : 'Not offered yet'
   $('about').textContent = p?.about ?? ''
 }
 

@@ -49,8 +49,8 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   const paths = [{ pts: ring, w: WALK }, { pts: walkW, w: WALK }, { pts: walkE, w: WALK }]
   const spine = [...ring, ...walkW, ...walkE]
   const nearest = (x, z) => spine.reduce((b, p) => { const d = Math.hypot(p[0] - x, p[1] - z); return d < b[0] ? [d, p] : b }, [Infinity])
-  // One path from the door of every first parcel, and one from each tribute.
-  for (const i of [...district.first, ...district.park.filter(i => built.has(i))]) {
+  // One path from each gate on the park's edge, and one from each tribute.
+  for (const i of [...district.gates, ...district.park.filter(i => built.has(i))]) {
     const f = frames[i], from = [f.cx, f.cz + f.dir * (f.size / 2 - 1.5)], out = [f.cx, f.cz + f.dir * (f.size / 2 + 9)], [d, to] = nearest(...out)
     if (d < 3 || d > 190) continue
     const pts = smooth([from, out, [lerp(out[0], to[0], .55), lerp(out[1], to[1], .5) + f.dir * 3], to])
@@ -94,13 +94,13 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; if (Math.abs(Math.cos(a)) < .2) continue; put(parts.rock, LAKE.x + Math.cos(a) * (ISLAND - .2), LAKE.z + Math.sin(a) * (ISLAND - .2), { y: .05, s: .4 + hash(i, 5) * .6 }) }
   for (let i = 0; i < 260; i++) { const a = hash(i, 9) * 6.28, [x, z] = edge(a, -2 - hash(i, 10) * 13); if (noise(x / 9, z / 9) < .52 || Math.abs(x - LAKE.x) < 4) continue; put(parts.pad, x, z, { y: .085 + hash(i, 11) * .01, s: .45 + hash(i, 12) * .75, sy: 1 }); if (hash(i, 13) > .72) put(parts.bloom, x + .1, z, { y: .12, s: .5 + hash(i, 14) * .3 }) }
 
-  // The island and the first tree. Its 21 oranges are the first 21 parcels: each one lights when a build goes in.
+  // The island and the first tree. An orange lights for each build in the city, up to 21.
   const island = new THREE.CylinderGeometry(ISLAND - 1.5, ISLAND, .5, 48).translate(LAKE.x, .2, LAKE.z)
   add(island, std({ color: '#5f8a3c', map: turf() }))
   add(new THREE.RingGeometry(4.6, 6.6, 48).rotateX(-Math.PI / 2).translate(LAKE.x, .47, LAKE.z), dress(std({ color: '#cdb494' }), 'gravel'))
   add(mergeGeometries([-1, 1].map(s => new THREE.PlaneGeometry(DECK.half * 2, ISLAND - 1.5 - 6).rotateX(-Math.PI / 2).translate(LAKE.x, .465, LAKE.z + s * (6.2 + (ISLAND - 7.7) / 2)))), dress(std({ color: '#cdb494' }), 'gravel'))
   const tree = bigTree(barkMat, heartMat, leafMat); tree.position.set(LAKE.x, .4, LAKE.z); scene.add(tree)
-  const lit = district.first.filter(i => built.has(i)).length
+  const lit = Math.min(21, [...built.keys()].filter(i => !district.park.includes(i)).length)
   const fruit = new THREE.SphereGeometry(.42, 18, 12), on = new THREE.MeshStandardMaterial({ color: '#ff8a1c', emissive: '#ff6a00', emissiveIntensity: 1.9, roughness: .5 }), off = new THREE.MeshStandardMaterial({ color: '#d9822b', roughness: .55 })
   for (let i = 0; i < 21; i++) { const a = i * 2.39996, r = 5.05 - (i % 3) * .5, o = new THREE.Mesh(fruit, i < lit ? on : off); o.position.set(LAKE.x + Math.cos(a) * r, 6.1 + (i / 20) * 4.6 - (i % 3) * .3, LAKE.z + Math.sin(a) * r * .96); o.castShadow = true; scene.add(o) }
 
@@ -208,7 +208,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   let last = -9, moved = true
   return {
     paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
-    interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city beside the park. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
+    interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
     /** The lake stops you, unless you're on a bridge or the island. */
     blocked: (x, z) => inLake(x, z, .6) && !onIsland(x, z) && onDeck(x, z) < 0,
     floor: (x, z) => { const d = onDeck(x, z); return d >= 0 ? d : onIsland(x, z) ? .46 : 0 },

@@ -9,7 +9,7 @@ You are building one parcel in a shared, walkable city. Everything you make goes
 
 - **Data only.** A parcel is one `parcel.json`, plus optional `.glb` models and `.mp3` sounds. No scripts, HTML, links or outside files.
 - **Stay in the build area:** centred on `[0, 0, 0]`, up to 40 m high. For a new build it's 26 x 26 m, whichever parcel it ends up on. If you hold a parcel, it's the parcel's width minus 6 m, so 42 x 42 m on a 48 m parcel. The 3 m around it is public street. The checker enforces this.
-- **The front is +z.** Put your entrance on that side. Beside Central Park it faces the park, and we turn the parcel around where that's needed. Units are metres. `y` is up.
+- **The front is +z.** Put your entrance on that side. It faces Central Park, and we turn the parcel around where that's needed. Units are metres. `y` is up.
 - **No wallet or mint wording, links, QR codes or addresses,** including inside textures and models.
 - **Only use work you may share.** No logos, characters or art that belong to someone else, unless you own the rights and say so in `credits`.
 - **Limits:** 3 MB for the folder, 2 MB for one file, 60,000 triangles, 1,024 px textures, 600 parts, 12 models, 6 lights, 12 signs, 2 sounds.

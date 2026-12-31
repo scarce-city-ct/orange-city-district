@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkFolder, checkScope, district } from '../tools/check.mjs'
-import { EDGE, expandSides, LOT, OPEN_SIDE, pack, parcelFrame, parcelSide } from '../src/layout.js'
+import { EDGE, expandSides, LOT, openParcels, OPEN_SIDE, pack, parcelFrame, parcelSide, turnedParcels } from '../src/layout.js'
 import { badText, checkParcel, SURFACES } from '../src/parcel.js'
 import { SURFACES as DRAWN } from '../src/surface.js'
 import { inspectGlb } from '../src/glb.js'
@@ -108,7 +108,7 @@ test('an open call build is checked like a parcel, without a number', () => {
   assert.match(checkFolder(root, 'open/alice').join(), /Orange City only/)
   assert.match(checkFolder(root, 'open/../parcels').join(), /not in this district/)
 })
-test('the park is one piece, and every first parcel is beside it', () => {
+test('the park is one piece, and every gate is on its edge', () => {
   const { squares, width } = pack(expandSides(district)), at = new Map()
   squares.forEach((q, i) => { for (let j = 0; j < q.s; j++) for (let k = 0; k < q.s; k++) at.set((q.y + j) * width + q.x + k, i) })
   const beside = i => { const { x, y, s } = squares[i], n = new Set()
@@ -117,14 +117,17 @@ test('the park is one piece, and every first parcel is beside it', () => {
   const park = new Set(district.park), seen = new Set([district.park[0]]), todo = [...seen]
   while (todo.length) for (const n of beside(todo.pop())) if (park.has(n) && !seen.has(n)) { seen.add(n); todo.push(n) }
   assert.equal(seen.size, park.size)
-  assert.equal(new Set(district.first).size, 21)
-  for (const i of district.first) { assert(!park.has(i)); assert([2, 3].includes(squares[i].s)); assert(beside(i).some(n => park.has(n)), `parcel ${i}`) }
-  for (const i of district.turned) assert(district.first.includes(i))
+  for (const i of district.gates) { assert(!park.has(i)); assert(beside(i).some(n => park.has(n)), `parcel ${i}`) }
+  // Parcels south of the park are turned to look at it. These two face each other across the lake.
+  const turned = new Set(turnedParcels(squares, district.park))
+  assert(turned.has(1312) && !turned.has(499)); assert(![...turned].some(i => park.has(i)))
 })
-test('an open call build fits every first parcel', () => {
+test('an open call build fits every parcel a builder can pick', () => {
   const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
   assert.equal(open, 26)
-  for (const i of district.first) assert(parcelFrame(squares[i]).build >= open)
+  const pick = openParcels(squares, district.park)
+  assert.equal(pick.length, 634)
+  for (const i of pick) { assert(parcelFrame(squares[i]).build >= open); assert(!district.park.includes(i)) }
 })
 test('the browser and the command line give the same answer', () => {
   const p = base(); p.parcel = 'open'; const go = q => checkFiles(new Map([['parcel.json', new TextEncoder().encode(JSON.stringify(q))]]), 'open', 26).problems

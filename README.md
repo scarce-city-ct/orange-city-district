@@ -14,9 +14,9 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 ## Build it, own it
 
-Anyone can send in a build. If we accept it, the parcel is yours. There's nothing to buy.
+Anyone can send in a build. If we accept it, you pick your parcel and it's yours. There's nothing to buy.
 
-**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. You can keep improving it while we review.
+**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. We review builds as they arrive, so earlier is better.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
@@ -38,16 +38,19 @@ Your files stay on your computer until you upload them. Once they're in your for
 
 ### How we review
 
-We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. We don't accept every build.
+We review builds as they arrive. We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. We don't accept every build.
 
-### Where your build goes
+### Picking your parcel
 
-The parcels we're opening now all touch Central Park. They're 32 m or 48 m wide. That follows from the Bitcoin block, so we can't change it.
+You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **Pick any open parcel.** They're the glowing ones on the map at [orange.city](https://orange.city). Tap one for its number and put it in your pull request. If someone else already has it, we'll settle on another with you.
-- **Everyone builds to the same brief: 26 x 26 m.** It fits every open parcel, so you can change your mind.
-- **You get a chance to adjust your build before it goes up.** On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later.
-- **Your entrance faces the park.** On the south side we turn the parcel around for you.
+- **When we accept your build, you pick any free parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are free.
+- **First accepted, first to pick.** If two builders want the same parcel, the one we accepted earlier gets it and the other picks again. It never affects whether we accept your build.
+- **You have 3 days to pick.** After that we choose a good spot for you.
+- **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
+- **Your entrance faces the park.** We turn the parcel around for you where that's needed.
+
+The other 2,878 parcels are 16 m wide, too small for this brief. We haven't decided how to use them.
 
 ## Change your build later
 

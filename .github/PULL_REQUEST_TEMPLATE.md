@@ -1,6 +1,6 @@
 **New build, or a change to the parcel you hold?**
 
-**Parcel number** (for a new build, the open parcel you'd like):
+**Parcel number,** if you already hold one:
 
 **What is this place, in one sentence?**
 
