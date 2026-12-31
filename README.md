@@ -14,7 +14,7 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 ## Open call: the first 21 builds
 
-Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park.
+Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park, as a gift. There's nothing to buy.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 

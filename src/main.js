@@ -39,6 +39,8 @@ const canvas = $('world')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
+// Never wider than 76 degrees across, so shapes near the edge of a wide screen don't stretch.
+function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 * Math.atan(Math.tan(38 * Math.PI / 180) / aspect) * 180 / Math.PI); camera.updateProjectionMatrix() }
 const picture = makePicture(renderer, scene, camera, query.get('quality'))
 const sky = makeSky(scene, renderer)
 scene.add(new THREE.HemisphereLight('#cfd3f0', '#7d6a48', 1.1))
@@ -197,7 +199,7 @@ makeTester({
   /** Four views in one picture, for the pull request. */
   async photos() {
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
-    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); picture.resize(w, h)
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); setLens(w / h); picture.resize(w, h)
     Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
     renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
     return new Promise(done => sheet.toBlob(done, 'image/png'))
@@ -205,7 +207,7 @@ makeTester({
   resume() { player.fixed = false; canvas.focus() },
 })
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); picture.resize(w, h) }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); setLens(w / h); picture.resize(w, h) }
 addEventListener('resize', resize); resize()
 
 if (/(^|\.)orange\.city$/.test(location.hostname)) $('home').hidden = false
