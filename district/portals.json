@@ -1,0 +1,6 @@
+{
+  "note": "Doors to other worlds. Only maintainers can add one, and each works only on the parcel named here.",
+  "portals": {
+    "terminus": { "parcel": 1, "name": "Terminus", "url": "https://terminus-world.fly.dev/" }
+  }
+}

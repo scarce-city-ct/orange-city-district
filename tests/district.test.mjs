@@ -1,0 +1,94 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkFolder, checkScope } from '../tools/check.mjs'
+import { EDGE, LOT, pack, parcelFrame, parcelSide } from '../src/layout.js'
+import { badText, checkParcel } from '../src/parcel.js'
+import { inspectGlb } from '../src/glb.js'
+
+const base = () => JSON.parse(readFileSync(new URL('../parcels/_template/parcel.json', import.meta.url)))
+const problems = change => { const p = base(); change(p); return checkParcel(p, 1, 26, ['a.glb', 'a.mp3']).join('\n') }
+const temp = files => {
+  const root = mkdtempSync(join(tmpdir(), 'parcel-')), dir = join(root, 'parcels/1'); mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'parcel.json'), JSON.stringify(base()))
+  for (const [f, body] of Object.entries(files)) writeFileSync(join(dir, f), body)
+  return { root, dir }
+}
+function glb(json) {
+  let j = JSON.stringify(json); while (j.length % 4) j += ' '
+  const b = Buffer.alloc(20 + j.length); b.writeUInt32LE(0x46546c67, 0); b.writeUInt32LE(2, 4); b.writeUInt32LE(b.length, 8); b.writeUInt32LE(j.length, 12); b.writeUInt32LE(0x4e4f534a, 16); b.write(j, 20)
+  return b
+}
+const cube = (extra = {}, node = {}) => ({ asset: { version: '2.0' }, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, ...node }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ count: 36, componentType: 5126, min: [-1, 0, -1], max: [1, 2, 1] }], ...extra })
+
+test('parcel sizes follow the Bitmap log scale', () => assert.deepEqual([0, 1, 1e6, 1e6 + 1, 1e8, 5e9].map(parcelSide), [1, 1, 1, 2, 3, 5]))
+test('parcels never overlap and all are placed', () => {
+  const sides = Array.from({ length: 900 }, (_, i) => i % 37 ? 1 : 1 + i % 4), { squares, width } = pack(sides), seen = new Set()
+  for (const q of squares) for (let j = 0; j < q.s; j++) for (let i = 0; i < q.s; i++) { const k = (q.y + j) * width + q.x + i; assert(!seen.has(k)); assert(q.x + i < width); seen.add(k) }
+  assert.equal(squares.length, 900)
+})
+test('the public edge leaves a 26 m build area', () => { const f = parcelFrame({ x: 0, y: 0, s: 1 }); assert.equal(f.build, 26); assert.equal(f.build, LOT - EDGE * 2) })
+test('the starter building passes', () => assert.equal(problems(() => {}), ''))
+test('nothing can stand in the public edge', () => {
+  assert.match(problems(p => { p.parts[0].at = [8, 0.1, 0] }), /leaves the 26 x 26 m/)
+  assert.match(problems(p => { p.parts[0] = { shape: 'box', at: [0, 2, 0], size: [25, 1, 25], color: '#ffffff', turn: [0, 45, 0] } }), /leaves the 26 x 26 m/)
+  assert.match(problems(p => { p.parts[0] = { shape: 'box', at: [0, 2, 0], size: [25, 1, 25], color: '#ffffff', motion: { type: 'spin' } } }), /leaves the 26 x 26 m/)
+  assert.match(problems(p => { p.signs[0].at = [12, 3, 12.9] }), /leaves the 26 x 26 m/)
+  assert.match(problems(p => { p.parts[0].at = [0, 45, 0] }), /40 m/)
+})
+test('scam wording is refused wherever visitors can read it', () => {
+  for (const t of ['https://x.y', 'orange-city.xyz', 'Mint here', 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', 'Connect your wallet', 'send BTC', 'seed\u200b phrase', 'ｍｉｎｔ ｎｏｗ']) assert(badText(t), t)
+  for (const t of ['Open or close the shutter', 'Mint tea, 3 cups', 'Block 840,000', 'Est. 2009. Closed Mondays', 'Fresh mint. Now with lemon']) assert(!badText(t), t)
+  assert.match(problems(p => { p.interactions[1].text = 'Claim now at drop.xyz' }), /can't contain/)
+  assert.match(problems(p => { p.about = 'see www.site' }), /can't contain/)
+})
+test('unknown settings and broken values are refused, not ignored', () => {
+  assert.match(problems(p => { p.script = 'alert(1)' }), /not a setting/)
+  assert.match(problems(p => { p.parts[0].onclick = 'x' }), /not a setting/)
+  assert.match(problems(p => { p.parts[0].at = [0, null, 0] }), /needs "at"/)
+  assert.match(problems(p => { p.parts[0].turn = ['a', 0, 0] }), /turn/)
+  assert.match(problems(p => { p.models = [{ file: '../2/a.glb', at: [0, 0, 0] }] }), /in this folder/)
+  assert.match(problems(p => { p.interactions[0].target = 'nothing' }), /target must be/)
+  assert.match(problems(p => { p.parcel = 2 }), /same as the folder/)
+  assert.match(problems(p => { p.parts = []; p.interactions = [] }), /is empty/)
+  assert.doesNotThrow(() => { for (const v of [null, [], 'x', { parts: [null], signs: [1], lights: {}, interactions: ['a'] }]) checkParcel(v, 1, 26) })
+})
+test('only the approved parcel can hold a portal', () => {
+  const p = base(); p.interactions[1] = { at: [0, 1, 0], reach: 1, prompt: 'Board', action: 'portal', target: 'terminus' }
+  const go = portals => checkParcel(p, 1, 26, [], portals).join()
+  assert.equal(go({ terminus: { parcel: 1 } }), '')
+  assert.match(go({ terminus: { parcel: 2 } }), /Orange City only/); assert.match(go({}), /Orange City only/)
+  p.interactions[1].target = 'constructor'; assert.match(go({}), /Orange City only/)
+})
+test('models are measured where they really stand', () => {
+  assert.deepEqual(inspectGlb(glb(cube())).problems, [])
+  assert.equal(inspectGlb(glb(cube())).triangles, 12)
+  assert.equal(inspectGlb(glb(cube({}, { translation: [20, 0, 0] }))).max[0], 21)
+  assert.match(inspectGlb(glb(cube({ images: [{ uri: 'https://a.b/c.png' }] }))).problems.join(), /outside file/)
+  assert.match(inspectGlb(glb(cube({ extensionsRequired: ['KHR_draco_mesh_compression'] }))).problems.join(), /draco/i)
+  assert.match(inspectGlb(Buffer.from('hello there, not a glb at all')).problems.join(), /not a GLB/)
+  const { root, dir } = temp({ 'a.glb': glb(cube({}, { translation: [20, 0, 0] })) }), p = base()
+  p.models = [{ file: 'a.glb', at: [0, 0, 0] }]; writeFileSync(join(dir, 'parcel.json'), JSON.stringify(p))
+  assert.match(checkFolder(root, 1).join(), /leaves the 26 x 26 m/)
+})
+test('only plain, used, allowed files get in', () => {
+  assert.deepEqual(checkFolder(temp({}).root, 1), [])
+  assert.match(checkFolder(temp({ 'run.js': 'x' }).root, 1).join(), /only .glb/)
+  assert.match(checkFolder(temp({ 'a.mp3': 'x' }).root, 1).join(), /not used/)
+  assert.match(checkFolder(temp({ 'a.mp3': Buffer.alloc(2_100_000) }).root, 1).join(), /limit is 2 MB/)
+  const t = temp({}); symlinkSync('/etc/passwd', join(t.dir, 'b.glb')); assert.match(checkFolder(t.root, 1).join(), /plain files/)
+})
+test('a pull request can change one reserved parcel and nothing else', () => {
+  const claims = { 7: { github: 'Alice' } }, go = (files, who = 'alice') => checkScope(files, who, claims, ['boss']).problems.join('\n')
+  assert.equal(go(['parcels/7/parcel.json', 'parcels/7/a.glb']), '')
+  assert.match(go(['parcels/7/parcel.json', 'tools/check.mjs']), /outside a parcel/)
+  assert.match(go(['parcels/7/parcel.json', '.github/workflows/check.yml']), /outside a parcel/)
+  assert.match(go(['parcels/7/../../README.md']), /outside a parcel/)
+  assert.match(go(['parcels/7/parcel.json', 'parcels/8/parcel.json']), /exactly one/)
+  assert.match(go(['parcels/7/parcel.json'], 'mallory'), /not reserved/)
+  assert.match(go(['parcels/9/parcel.json']), /not been offered/)
+  assert.match(go([]), /exactly one/)
+  assert.equal(go(['src/main.js'], 'boss'), '')
+})

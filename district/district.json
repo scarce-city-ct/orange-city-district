@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "height": null,
+  "sample": true,
+  "parcelCount": 7000,
+  "sides": [[0, 4], [2, 2], [3, 3], [5, 2]],
+  "plazas": [0, 2, 3, 5]
+}
