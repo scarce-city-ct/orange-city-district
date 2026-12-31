@@ -166,6 +166,7 @@ export function checkParcel(p, index, build, files = [], portals = {}) {
     if (!(num(q.reach) && q.reach > 0 && q.reach <= 5)) bad(w, 'reach must be above 0 and at most 5 metres')
     text(q.prompt, 32, `${w}.prompt`)
     if (!ACTIONS.includes(q.action)) bad(w, `action must be one of ${ACTIONS.join(', ')}`)
+    if (q.action !== 'say' && q.text !== undefined) bad(w, '"text" only works with the say action')
     if (q.action === 'say') text(q.text, 200, `${w}.text`)
     else if (q.action === 'portal') { if (!Object.hasOwn(portals, q.target) || portals[q.target].parcel !== index) bad(w, 'portals are added by Orange City only') }
     else if (!(q.action === 'sound' ? soundIds : ids).has(q.target)) bad(w, 'target must be the id of something in this parcel')

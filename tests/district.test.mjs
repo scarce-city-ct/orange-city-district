@@ -51,6 +51,7 @@ test('unknown settings and broken values are refused, not ignored', () => {
   assert.match(problems(p => { p.parts[0].turn = ['a', 0, 0] }), /turn/)
   assert.match(problems(p => { p.models = [{ file: '../2/a.glb', at: [0, 0, 0] }] }), /in this folder/)
   assert.match(problems(p => { p.interactions[0].target = 'nothing' }), /target must be/)
+  assert.match(problems(p => { p.interactions[0].text = 'Claim now' }), /only works with the say action/)
   assert.match(problems(p => { p.parcel = 2 }), /same as the folder/)
   assert.match(problems(p => { p.parts = []; p.interactions = [] }), /is empty/)
   assert.doesNotThrow(() => { for (const v of [null, [], 'x', { parts: [null], signs: [1], lights: {}, interactions: ['a'] }]) checkParcel(v, 1, 26) })
