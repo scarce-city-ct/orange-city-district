@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import district from '../district/district.json'
 import { portals } from '../district/portals.json'
-import { EDGE, expandSides, LOT, pack, PAD, parcelFrame } from './layout.js'
+import { EDGE, expandSides, LOT, OPEN_SIDE, pack, PAD, parcelFrame } from './layout.js'
 import { buildParcel } from './build.js'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
@@ -9,14 +9,16 @@ const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default
 const urls = import.meta.glob(['../parcels/*/*.{glb,mp3}', '../open/*/*.{glb,mp3}'], { query: '?url', import: 'default', eager: true })
 const built = new Map(Object.entries(designs).map(([f, load]) => [Number(f.split('/').at(-2)), load]))
 const query = new URLSearchParams(location.search)
-// An open call build has no parcel yet, so ?open=<name> tries it on an empty one.
-const TRY = district.centre[17] ?? 20, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const { squares, width, height } = pack(expandSides(district))
+const park = new Set(district.park), first = new Set(district.first), turned = new Set(district.turned)
+// An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
+const TRY = district.first.find(i => squares[i].s === OPEN_SIDE && !built.has(i)) ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 const folderOf = i => i === TRY && tryLoad ? `../open/${tried}` : `../parcels/${i}`
 const $ = id => document.getElementById(id)
 
-const { squares, width, height } = pack(expandSides(district))
-const frames = squares.map(parcelFrame), plazas = new Set(district.plazas)
+// `dir` is -1 for parcels turned half way round, so that their front (+z) still faces the park.
+const frames = squares.map((q, i) => ({ ...parcelFrame(q), dir: turned.has(i) ? -1 : 1 }))
 const cells = new Int32Array(width * height).fill(-1)
 squares.forEach((q, i) => { for (let j = 0; j < q.s; j++) cells.fill(i, (q.y + j) * width + q.x, (q.y + j) * width + q.x + q.s) })
 const parcelAt = (x, z) => {
@@ -36,7 +38,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 })
 scene.add(sun, sun.target)
 
-// Street, then one instanced draw each for the lots, plazas and drop pads.
+// Street, then one instanced draw each for the lots and drop pads. Park parcels join up into one lawn.
 const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: '#4a4450', roughness: .92 }))
 street.rotation.x = -Math.PI / 2; street.receiveShadow = true; scene.add(street)
 const flat = (count, color, y) => {
@@ -45,9 +47,10 @@ const flat = (count, color, y) => {
 }
 const lots = flat(frames.length, '#ffffff', .012), pads = flat(frames.length, '#c9702a', .008), mat = new THREE.Matrix4()
 frames.forEach((f, i) => {
-  lots.setMatrixAt(i, mat.makeScale(f.build, 1, f.build).setPosition(f.cx, 0, f.cz))
-  lots.setColorAt(i, new THREE.Color(plazas.has(i) ? '#a08a72' : '#6d6470'))
-  pads.setMatrixAt(i, mat.makeScale(PAD * .8, 1, PAD * .8).setPosition(f.cx, 0, f.cz + f.size / 2 - EDGE / 2))
+  const lawn = park.has(i), w = lawn ? f.size : f.build, pad = lawn ? 0 : PAD * .8
+  lots.setMatrixAt(i, mat.makeScale(w, 1, w).setPosition(f.cx, 0, f.cz))
+  lots.setColorAt(i, new THREE.Color(lawn ? '#4f7a45' : first.has(i) ? '#8a6a4c' : '#6d6470'))
+  pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
 const live = new Map(), LOAD = 110, DROP = 140
@@ -61,8 +64,9 @@ function stream() {
       live.set(i, null)
       load().then(p => {
         const b = buildParcel(p, name => urls[`${folderOf(i)}/${name}`])
-        b.root.position.set(f.cx, 0, f.cz); scene.add(b.root)
-        if (p.ground) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
+        b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
+        scene.add(b.root)
+        if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
         live.set(i, { ...b, p, f, index: i })
         if (sounds) sounds.add(live.get(i))
       }).catch(e => console.error(`Parcel ${i}:`, e))
@@ -72,11 +76,11 @@ function stream() {
 
 const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? [...built.keys()].sort((a, b) => a - b)[0] ?? 1)
 const start = frames[wanted] ?? frames[0], R = .35, STEP = .55
-const player = { x: start.cx, y: 0, z: start.cz + start.size / 2 + 5, fall: 0, yaw: 0, pitch: .05 }
-if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x, y, z: start.cz + z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fixed: true }) }
+const player = { x: start.cx, y: 0, z: start.cz + start.dir * (start.size / 2 + 5), fall: 0, yaw: start.dir < 0 ? Math.PI : 0, pitch: .05 }
+if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x * start.dir, y, z: start.cz + z * start.dir, yaw: yaw * Math.PI / 180 + (start.dir < 0 ? Math.PI : 0), pitch: pitch * Math.PI / 180, fixed: true }) }
 
 function near(fn) {
-  for (const b of live.values()) if (b && Math.abs(player.x - b.f.cx) < b.f.size / 2 + 4 && Math.abs(player.z - b.f.cz) < b.f.size / 2 + 4) for (const s of b.solids) if (s.on && fn(s, player.x - b.f.cx, player.z - b.f.cz, b)) return true
+  for (const b of live.values()) if (b && Math.abs(player.x - b.f.cx) < b.f.size / 2 + 4 && Math.abs(player.z - b.f.cz) < b.f.size / 2 + 4) for (const s of b.solids) if (s.on && fn(s, (player.x - b.f.cx) * b.f.dir, (player.z - b.f.cz) * b.f.dir, b)) return true
   return false
 }
 const blocked = (x, z) => { const px = player.x, pz = player.z; player.x = x; player.z = z
@@ -127,7 +131,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && leaving) offer() }
 function look() {
   target = undefined; let best = Infinity
   for (const b of live.values()) for (const q of b?.interactions ?? []) {
-    const d = Math.hypot(player.x - b.f.cx - q.at[0], player.y + 1 - q.at[1], player.z - b.f.cz - q.at[2])
+    const d = Math.hypot((player.x - b.f.cx) * b.f.dir - q.at[0], player.y + 1 - q.at[1], (player.z - b.f.cz) * b.f.dir - q.at[2])
     if (d < q.reach + 1 && d < best) { best = d; target = { b, q } }
   }
   $('prompt').hidden = !target || !!leaving; if (target) $('prompt').textContent = `E  ${target.q.prompt}`
@@ -148,8 +152,8 @@ function label() {
   if (i === where && (!built.has(i) || live.get(i)?.told)) return
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
-  $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : plazas.has(i) ? `Plaza ${i}` : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : plazas.has(i) ? 'Public space' : 'Not built yet'
+  $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : `Parcel ${i}`
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : first.has(i) ? 'Reserved for one of the first 21 builders' : 'Not built yet'
   $('about').textContent = p?.about ?? ''
 }
 

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkFolder, checkScope } from '../tools/check.mjs'
-import { centreBlock, EDGE, LOT, pack, parcelFrame, parcelSide } from '../src/layout.js'
+import { checkFolder, checkScope, district } from '../tools/check.mjs'
+import { EDGE, expandSides, LOT, OPEN_SIDE, pack, parcelFrame, parcelSide } from '../src/layout.js'
 import { badText, checkParcel } from '../src/parcel.js'
 import { inspectGlb } from '../src/glb.js'
 
@@ -29,7 +29,7 @@ test('parcels never overlap and all are placed', () => {
   for (const q of squares) for (let j = 0; j < q.s; j++) for (let i = 0; i < q.s; i++) { const k = (q.y + j) * width + q.x + i; assert(!seen.has(k)); assert(q.x + i < width); seen.add(k) }
   assert.equal(squares.length, 900)
 })
-test('the public edge leaves a 26 m build area', () => { const f = parcelFrame({ x: 0, y: 0, s: 1 }); assert.equal(f.build, 26); assert.equal(f.build, LOT - EDGE * 2) })
+test('the public edge comes off every side, whatever the size', () => { for (const s of [1, 2, 3, 6]) assert.equal(parcelFrame({ x: 0, y: 0, s }).build, s * LOT - EDGE * 2) })
 test('the starter building passes', () => assert.equal(problems(() => {}), ''))
 test('nothing can stand in the public edge', () => {
   assert.match(problems(p => { p.parts[0].at = [8, 0.1, 0] }), /leaves the 26 x 26 m/)
@@ -70,9 +70,9 @@ test('models are measured where they really stand', () => {
   assert.match(inspectGlb(glb(cube({ images: [{ uri: 'https://a.b/c.png' }] }))).problems.join(), /outside file/)
   assert.match(inspectGlb(glb(cube({ extensionsRequired: ['KHR_draco_mesh_compression'] }))).problems.join(), /draco/i)
   assert.match(inspectGlb(Buffer.from('hello there, not a glb at all')).problems.join(), /not a GLB/)
-  const { root, dir } = temp({ 'a.glb': glb(cube({}, { translation: [20, 0, 0] })) }), p = base()
+  const { root, dir } = temp({ 'a.glb': glb(cube({}, { translation: [80, 0, 0] })) }), p = base()
   p.models = [{ file: 'a.glb', at: [0, 0, 0] }]; writeFileSync(join(dir, 'parcel.json'), JSON.stringify(p))
-  assert.match(checkFolder(root, 1).join(), /leaves the 26 x 26 m/)
+  assert.match(checkFolder(root, 1).join(), /leaves the \d+ x \d+ m/)
 })
 test('only plain, used, allowed files get in', () => {
   assert.deepEqual(checkFolder(temp({}).root, 1), [])
@@ -106,8 +106,21 @@ test('an open call build is checked like a parcel, without a number', () => {
   assert.match(checkFolder(root, 'open/alice').join(), /Orange City only/)
   assert.match(checkFolder(root, 'open/../parcels').join(), /not in this district/)
 })
-test('the first builds sit together in the middle of the map', () => {
-  const map = pack([4, 1, 2, 3, ...new Array(6996).fill(1)]), c = centreBlock(map)
-  assert.equal(new Set(c).size, 25)
-  for (const i of c) { const q = map.squares[i]; assert.equal(q.s, 1); assert(Math.abs(q.x + .5 - map.width / 2) <= 4 && Math.abs(q.y + .5 - map.height / 2) <= 4) }
+test('the park is one piece, and every first parcel is beside it', () => {
+  const { squares, width } = pack(expandSides(district)), at = new Map()
+  squares.forEach((q, i) => { for (let j = 0; j < q.s; j++) for (let k = 0; k < q.s; k++) at.set((q.y + j) * width + q.x + k, i) })
+  const beside = i => { const { x, y, s } = squares[i], n = new Set()
+    for (let k = 0; k < s; k++) for (const [a, b] of [[x + k, y - 1], [x + k, y + s], [x - 1, y + k], [x + s, y + k]]) if (a >= 0 && a < width) n.add(at.get(b * width + a))
+    return [...n] }
+  const park = new Set(district.park), seen = new Set([district.park[0]]), todo = [...seen]
+  while (todo.length) for (const n of beside(todo.pop())) if (park.has(n) && !seen.has(n)) { seen.add(n); todo.push(n) }
+  assert.equal(seen.size, park.size)
+  assert.equal(new Set(district.first).size, 21)
+  for (const i of district.first) { assert(!park.has(i)); assert([2, 3].includes(squares[i].s)); assert(beside(i).some(n => park.has(n)), `parcel ${i}`) }
+  for (const i of district.turned) assert(district.first.includes(i))
+})
+test('an open call build fits every first parcel', () => {
+  const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
+  assert.equal(open, 26)
+  for (const i of district.first) assert(parcelFrame(squares[i]).build >= open)
 })

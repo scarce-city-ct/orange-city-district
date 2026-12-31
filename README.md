@@ -2,9 +2,9 @@
 
 A walkable city on one Bitcoin block, built by the people who own its parcels.
 
-In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a 32 m square of a shared city. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
+In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a square in a shared city, 16 to 112 m wide. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
-> **Status: phase 1.** We're choosing the first 21 builds. The map in this repo is a sample until the district is announced.
+> **Status: phase 1.** We're choosing the first 21 builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
 
 ## This is an experiment
 
@@ -14,7 +14,7 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 ## Open call: the first 21 builds
 
-Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel in the center of the district.
+Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park.
 
 1. Fork this repo and run `npm install`.
 2. `npm run new -- open <your GitHub username>` starts your build in `open/<your GitHub username>/`.
@@ -27,7 +27,16 @@ Anyone can send one in. We'll merge our 21 favorites, and each of those builders
 
 We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Sending one in doesn't guarantee a parcel.
 
-If we pick yours, we give it a parcel number, move it to `parcels/<number>/` and merge it.
+### Picking your parcel
+
+The 21 parcels all touch the park, but they aren't all the same size: 12 are 32 m wide and 9 are 48 m. That follows from the Bitcoin block, so we can't change it.
+
+- **Everyone builds to the same brief: 26 x 26 m.** It fits all 21 parcels, so you don't need to know which one you'll get.
+- **Builders choose in the order we rank the builds.** Our top pick chooses first.
+- **We place your build and you get 5 days to adjust it.** On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later. You don't have to.
+- **Your entrance faces the park.** On the south side we turn the parcel around for you.
+
+Then we merge it. If we can't reach you for 14 days, the parcel goes to the next builder on our list.
 
 ## Change your build later
 
@@ -46,8 +55,8 @@ After the merge, we comment on your pull request with how to reach us privately,
 We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
-- **The outer 3 m of every parcel is reserved as public street.** You build on the 26 x 26 m inside.
-- **Our current idea for funding the district is artifact drops.** They would happen on that reserved street, on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
+- **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 26 x 26 m on a 32 m parcel, 42 x 42 m on a 48 m one.
+- **Our current idea for funding the district is artifact drops.** They would happen mainly in Central Park, and could also use that reserved street on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
 The full version is in [TERMS.md](TERMS.md).

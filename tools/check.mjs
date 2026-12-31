@@ -7,7 +7,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expandSides, pack, parcelFrame } from '../src/layout.js'
+import { expandSides, OPEN_SIDE, pack, parcelFrame } from '../src/layout.js'
 import { checkParcel, FILES, LIMITS, signWidth, turnedHalf } from '../src/parcel.js'
 import { imageSize, inspectGlb } from '../src/glb.js'
 
@@ -38,7 +38,7 @@ export function checkFolder(root, which) {
   if (out.length) return out
   let p
   try { p = readJson(join(dir, 'parcel.json')) } catch (e) { return [`parcel.json: is not valid JSON (${e.message})`] }
-  const { build } = parcelFrame(open ? { x: 0, y: 0, s: 1 } : layout[index])
+  const { build } = parcelFrame(open ? { x: 0, y: 0, s: OPEN_SIDE } : layout[index])
   out.push(...checkParcel(p, index, build, files, portals))
   if (out.length) return out
 

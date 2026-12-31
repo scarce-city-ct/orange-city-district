@@ -4,11 +4,11 @@
 
 **1. What a parcel is.** A parcel is an inscription on Bitcoin that names one transaction in the district's block. Holding it gives you the right to propose what stands on the matching square in Orange City's version of the district. It isn't land, a share in Orange City or a claim on its income.
 
-**2. The first 21 builds.** Anyone can send in a build. Orange City chooses 21 at its own discretion, and may invite people to take part. Each chosen builder receives one parcel in the center of the district, transferred after the build is approved and merged. Sending one in costs nothing, doesn't guarantee a parcel and creates no obligation on either side. Builds that aren't chosen stay the builder's.
+**2. The first 21 builds.** Anyone can send in a build. Orange City chooses 21 at its own discretion, and may invite people to take part. Each chosen builder receives one parcel beside Central Park, transferred after the build is approved and merged. The 21 parcels differ in size and position. Builders choose among them in the order Orange City ranks the builds, and no build earns more or less than one parcel. If a chosen builder can't be reached for 14 days, Orange City may offer the parcel to someone else. Sending one in costs nothing, doesn't guarantee a parcel and creates no obligation on either side. Builds that aren't chosen stay the builder's.
 
 **3. Public edge.** The outer 3 m on every side of a parcel is public ground. Nothing may be built there. Orange City may use it at any time for streets, games, events and artifact drops.
 
-**4. Artifact drops.** Orange City may place digital artifacts in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop. Orange City won't cover or change an approved build to do this, and each placement is temporary. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
+**4. Artifact drops.** Orange City may place digital artifacts in Central Park and in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop. Orange City won't cover or change an approved build to do this, and each placement is temporary. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
 
 **5. Your build.** You keep the rights to what you make. You allow Orange City to host, show, copy, adapt for technical reasons and promote it as part of the district, worldwide and without payment, for as long as the district runs. You confirm that you have the right to share everything in it.
 
