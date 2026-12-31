@@ -85,6 +85,9 @@ export function makeTester({ query, portals, build, show, stand, views, photos, 
     if (list.length) start(list); else { open(true); problem('No build in there. Drop the folder that holds parcel.json.') }
   })
 
+  // ?test or #test opens straight to this panel, for links from other pages.
+  if (query.has('test') || location.hash === '#test') open(true)
+
   // ?from=name or ?from=name@branch opens a build straight from that person's copy on GitHub.
   const [, who, branch = 'main'] = /^([a-z0-9-]{1,39})(?:@([\w./-]{1,80}))?$/i.exec(query.get('from') ?? '') ?? []
   if (who) (async () => {

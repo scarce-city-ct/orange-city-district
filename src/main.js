@@ -86,7 +86,7 @@ function stream() {
   }
 }
 
-const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? -1)
+const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? /^#parcel-(\d+)$/.exec(location.hash)?.[1] ?? -1)
 const start = frames[wanted] ?? { cx: 846, cz: 700, size: 0, dir: 1 }
 // Places in the park: x, z, turn and tilt. #flyer at the end of the address starts you there.
 const PLACES = { flyer: [736, 688, 90, 13], terminus: [960, 676, 0, 9], tree: [846, 647, 0, 9], orchard: [1120, 690, 40, 2], lake: [846, 700, 0, 3] }, R = .35, STEP = .55
@@ -208,6 +208,7 @@ makeTester({
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); picture.resize(w, h) }
 addEventListener('resize', resize); resize()
 
+if (/(^|\.)orange\.city$/.test(location.hostname)) $('home').hidden = false
 const placed = location.hash.slice(1) || document.documentElement.dataset.start
 if (Object.hasOwn(PLACES, placed) && !query.has('view') && !frames[wanted]) goTo(placed)
 addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
