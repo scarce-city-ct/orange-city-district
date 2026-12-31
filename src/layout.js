@@ -39,6 +39,19 @@ export function expandSides({ parcelCount, sides }) {
   return all
 }
 
+/** The 5 x 5 block of ordinary parcels nearest the middle of the map: 21 first builds, a plaza in the centre and 3 spares. */
+export function centreBlock({ squares, width, height }, n = 5) {
+  const at = new Map(squares.flatMap((q, i) => q.s === 1 ? [[q.y * width + q.x, i]] : []))
+  let best, near = Infinity
+  for (let y = 0; y + n <= height; y++) for (let x = 0; x + n <= width; x++) {
+    const d = Math.hypot(x + n / 2 - width / 2, y + n / 2 - height / 2)
+    if (d >= near) continue
+    const block = Array.from({ length: n * n }, (_, i) => at.get((y + Math.floor(i / n)) * width + x + i % n))
+    if (block.every(v => v !== undefined)) { best = block; near = d }
+  }
+  return best
+}
+
 /** World-space centre and sizes of one parcel, in metres. +x east, +z south. The front faces south. */
 export function parcelFrame({ x, y, s }) {
   const size = s * LOT

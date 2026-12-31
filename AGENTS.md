@@ -2,8 +2,8 @@
 
 You are building one parcel in a shared, walkable city. Everything you make goes in one folder. Change nothing else, or the pull request will be refused.
 
-- **Open call, no invitation:** work in `open/<GitHub username in lowercase>/`. Use `open <username>` with `npm run new`, `?open=<username>` in the browser, and `open/<username>` with `npm run check`. Keep `"parcel": "open"`.
-- **Invited, with a parcel number:** work in `parcels/<number>/`. The commands below use this form.
+- **New build:** work in `open/<GitHub username in lowercase>/`. Use `open <username>` with `npm run new`, `?open=<username>` in the browser, and `open/<username>` with `npm run check`. Keep `"parcel": "open"`.
+- **You already hold a parcel:** work in `parcels/<number>/`. The commands below use this form.
 
 ## Rules
 

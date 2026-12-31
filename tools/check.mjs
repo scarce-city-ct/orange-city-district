@@ -84,7 +84,7 @@ export function checkScope(changed, author, claims, maintainers) {
   for (const i of indexes) {
     if (typeof i === 'string') { if (i !== `open/${who}`) problems.push(`use the folder open/${who}, not ${i}`); continue }
     const c = claims[i]
-    if (!c) problems.push(`parcel ${i} has not been offered to anyone. Without an invitation, build in open/${who} instead`)
+    if (!c) problems.push(`parcel ${i} has not been offered to anyone. New builds go in open/${who}`)
     else if (c.github?.toLowerCase() !== who) problems.push(`parcel ${i} is not reserved for @${author}`)
   }
   return { indexes, problems, maintainer: false }

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkFolder, checkScope } from '../tools/check.mjs'
-import { EDGE, LOT, pack, parcelFrame, parcelSide } from '../src/layout.js'
+import { centreBlock, EDGE, LOT, pack, parcelFrame, parcelSide } from '../src/layout.js'
 import { badText, checkParcel } from '../src/parcel.js'
 import { inspectGlb } from '../src/glb.js'
 
@@ -105,4 +105,9 @@ test('an open call build is checked like a parcel, without a number', () => {
   p.interactions[1] = { at: [0, 1, 0], reach: 1, prompt: 'Go', action: 'portal', target: 'terminus' }; writeFileSync(join(dir, 'parcel.json'), JSON.stringify(p))
   assert.match(checkFolder(root, 'open/alice').join(), /Orange City only/)
   assert.match(checkFolder(root, 'open/../parcels').join(), /not in this district/)
+})
+test('the first builds sit together in the middle of the map', () => {
+  const map = pack([4, 1, 2, 3, ...new Array(6996).fill(1)]), c = centreBlock(map)
+  assert.equal(new Set(c).size, 25)
+  for (const i of c) { const q = map.squares[i]; assert.equal(q.s, 1); assert(Math.abs(q.x + .5 - map.width / 2) <= 4 && Math.abs(q.y + .5 - map.height / 2) <= 4) }
 })

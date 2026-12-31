@@ -10,7 +10,7 @@ const urls = import.meta.glob(['../parcels/*/*.{glb,mp3}', '../open/*/*.{glb,mp3
 const built = new Map(Object.entries(designs).map(([f, load]) => [Number(f.split('/').at(-2)), load]))
 const query = new URLSearchParams(location.search)
 // An open call build has no parcel yet, so ?open=<name> tries it on an empty one.
-const TRY = 20, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const TRY = district.centre[17] ?? 20, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 const folderOf = i => i === TRY && tryLoad ? `../open/${tried}` : `../parcels/${i}`
 const $ = id => document.getElementById(id)

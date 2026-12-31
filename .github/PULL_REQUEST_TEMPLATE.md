@@ -1,4 +1,4 @@
-**Parcel number, or "open call":**
+**New build, or the number of the parcel you hold:**
 **What is this place, in one sentence?**
 
 **Screenshots:** from the street, the entrance, inside, and above.

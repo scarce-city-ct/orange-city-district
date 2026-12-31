@@ -4,9 +4,7 @@
 
 **1. What a parcel is.** A parcel is an inscription on Bitcoin that names one transaction in the district's block. Holding it gives you the right to propose what stands on the matching square in Orange City's version of the district. It isn't land, a share in Orange City or a claim on its income.
 
-**2. How you receive a gifted parcel.** Orange City reserves a number for you. The parcel is transferred after your first build is approved and merged. A reservation ends after 21 days without a pull request, or if Orange City withdraws it before the merge.
-
-Anyone can send in an open call build. Orange City judges them on quality and may give parcels to the builders it chooses. Sending one in doesn't guarantee a parcel, costs nothing and creates no obligation on either side. Builds that aren't chosen stay the builder's.
+**2. The first 21 builds.** Anyone can send in a build. Orange City chooses 21 at its own discretion, and may invite people to take part. Each chosen builder receives one parcel in the center of the district, transferred after the build is approved and merged. Sending one in costs nothing, doesn't guarantee a parcel and creates no obligation on either side. Builds that aren't chosen stay the builder's.
 
 **3. Public edge.** The outer 3 m on every side of a parcel is public ground. Nothing may be built there. Orange City may use it at any time for streets, games, events and artifact drops.
 
@@ -18,7 +16,7 @@ Anyone can send in an open call build. Orange City judges them on quality and ma
 
 **7. Review and removal.** Orange City can refuse a build. It can hide or remove one that is unlawful, harmful, misleading, infringing, broken, or against the building rules. It can show a plain starter building on a parcel that has stood empty. The holder keeps the inscription in each case.
 
-**8. No promises.** Orange City expects to hold drops and to give away or sell more parcels. It may change or cancel those plans, and it may change or close the district. It doesn't promise visitors, income, resale value or any future benefit. Don't accept or buy a parcel as an investment.
+**8. An experiment, with no promises.** The district is an experiment. Orange City has ideas for it, including artifact drops, and may change or cancel any of them. It isn't selling parcels, and won't until it has published a concrete plan. It may change or close the district. It doesn't promise visitors, income, resale value or any future benefit. Don't accept or buy a parcel as an investment.
 
 **9. Telling your audience.** If you received a parcel for free and you post about the district, say that it was a gift.
 
