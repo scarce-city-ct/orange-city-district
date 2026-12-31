@@ -69,3 +69,31 @@ export function dress(m, kind, { size, edge = 0, scale = 1 } = {}) {
   m.customProgramCacheKey = () => `surface${world}${!!edge}`
   return m
 }
+
+const rot = 'vec3 spin(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }'
+/** One material for many still parts. Each part's size, turn and finish travel with its corners, so a whole build draws in a few calls. */
+export function dressMany(kind, side = THREE.FrontSide) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ffffff', side })
+  m.onBeforeCompile = sh => {
+    if (kind) Object.assign(sh.uniforms, { uMap: { value: pattern(kind) }, uTile: { value: 1 / KINDS[kind][0] } })
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        attribute vec3 aAt, aUp, aSize; attribute vec4 aTurn, aFin; varying vec3 vAt, vUp; flat varying vec3 vSize; flat varying vec4 vTurn, vFin;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = aAt; vUp = aUp; vSize = aSize; vTurn = aTurn; vFin = aFin;')
+    let f = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vAt, vUp; flat varying vec3 vSize; flat varying vec4 vTurn, vFin; uniform mat3 normalMatrix; ${rot} ${kind ? 'uniform sampler2D uMap; uniform float uTile; vec4 sX, sY, sZ; vec3 sW, sN;' : ''}`)
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFin.y;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor * vFin.w;')
+    if (kind) f = f.replace('#include <map_fragment>', `sN = normalize(vUp); sW = pow(abs(sN), vec3(5.)); sW /= sW.x + sW.y + sW.z;
+        { vec3 p = vAt * uTile; sX = texture2D(uMap, p.zy); sY = texture2D(uMap, p.xz); sZ = texture2D(uMap, p.xy); }
+        vec4 sAll = sX * sW.x + sY * sW.y + sZ * sW.z; diffuseColor.rgb *= sAll.b * 2.;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vFin.x + (sAll.a - .5) * .9, .04, 1.);')
+      .replace('#include <normal_fragment_maps>', `{ vec3 n = sN; vec2 a = sX.xy - .5, b = sY.xy - .5, c = sZ.xy - .5;
+          n += vec3(0., a.y, a.x) * sW.x * 1.6 + vec3(b.x, 0., b.y) * sW.y * 1.6 + vec3(c.x, c.y, 0.) * sW.z * 1.6;
+          if (vFin.z > 0.) { vec3 e = vSize * .5 - abs(vAt); n += sign(vAt) * (1. - smoothstep(vec3(0.), vec3(vFin.z), e)) * (1. - abs(sN)) * .8; }
+          normal = normalize(normalMatrix * spin(vTurn, n)) * (gl_FrontFacing ? 1. : -1.); }`)
+    else f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;')
+    sh.fragmentShader = f
+  }
+  m.customProgramCacheKey = () => `many${!!kind}${side}`
+  return m
+}

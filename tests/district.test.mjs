@@ -138,3 +138,11 @@ test('every surface a builder can pick exists, and others are refused', () => {
   assert.equal(problems(p => { p.parts[0].surface = 'brick' }), '')
   assert.match(problems(p => { p.parts[0].surface = 'gold' }), /surface must be one of/)
 })
+
+test('a build at the 600-part limit still draws in a few calls', async () => {
+  const { buildParcel } = await import('../src/build.js'), { SURFACES } = await import('../src/surface.js')
+  const parts = Array.from({ length: 600 }, (_, i) => ({ shape: ['box', 'cylinder', 'sphere'][i % 3], at: [i % 20, 1, i / 40], size: [1, 1, 1], color: '#aabbcc', surface: SURFACES[i % SURFACES.length], ...(i === 0 ? { id: 'door' } : i === 1 ? { opacity: .5 } : i === 2 ? { motion: { type: 'spin' } } : i % 50 === 0 ? { glow: 2 } : {}) }))
+  const b = buildParcel({ parcel: 1, parts }, () => ''), meshes = []; b.root.traverse(o => o.isMesh && meshes.push(o))
+  assert.ok(meshes.length <= SURFACES.length + 4, `${meshes.length} meshes`)
+  assert.equal(b.solids.length, 600)
+})

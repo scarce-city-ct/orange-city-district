@@ -12,7 +12,9 @@ const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float n
 
 export function makePicture(renderer, scene, camera, asked) {
   const phone = matchMedia('(pointer: coarse)').matches
-  let level = LEVELS.includes(asked) ? asked : phone ? 'mid' : 'high', scale = 1, w = 1, h = 1
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))
+  const modest = phone || /Intel|Iris|UHD|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu)
+  let level = LEVELS.includes(asked) ? asked : modest ? 'mid' : 'high', scale = 1, w = 1, h = 1, base = 1
   const beauty = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) })
   const shade = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false }), done = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false })
   const lens = { tDepth: { value: beauty.depthTexture }, inv: { value: camera.projectionMatrixInverse }, near: { value: camera.near }, far: { value: camera.far } }
@@ -37,16 +39,21 @@ export function makePicture(renderer, scene, camera, asked) {
       c = clamp((c + (a + b + l + r) * k) / (1. + 4. * k), 0., 1.); vec2 q = v - .5; c *= 1. - dot(q, q) * .28;
       c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + time, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(c, 1.); }`))
 
-  const size = () => { const r = renderer.getPixelRatio() * scale, x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); shade.setSize(x >> 1, y >> 1); bloom.setSize(x >> 1, y >> 1); mix.material.uniforms.size.value.set(x >> 1, y >> 1); ao.material.uniforms.size.value.set(x >> 1, y >> 1); last.material.uniforms.size.value.set(x, y) }
-  let slow = 0, seen = 0
+  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); shade.setSize(x >> 1, y >> 1); bloom.setSize(x >> 1, y >> 1); mix.material.uniforms.size.value.set(x >> 1, y >> 1); ao.material.uniforms.size.value.set(x >> 1, y >> 1); last.material.uniforms.size.value.set(x, y) }
+  let sum = 0, seen = 0, rest = 1.5
   return {
     get level() { return level }, set level(v) { level = v },
-    resize(a, b) { w = a; h = b; size() },
+    get scale() { return scale },
+    resize(a, b, ratio) { w = a; h = b; base = ratio; size() },
     /** Call once a frame with the real time since the last one, in seconds. */
     pace(s) {
       if (asked || s > .4) return
-      seen++; slow = slow * .97 + s * .03
-      if (seen > 160 && slow > .027) { seen = 0; slow = 0; if (level === 'high') level = 'mid'; else if (scale > .7) { scale -= .2; size() } else level = 'low' }
+      if (rest > 0) return void (rest -= s)
+      sum += s; if (++seen < 45) return
+      const slow = sum / seen > .0235; sum = seen = 0
+      if (!slow) return
+      rest = .5
+      if (level === 'high') level = 'mid'; else if (scale > .75) { scale -= .14; size() } else if (level === 'mid') level = 'low'; else if (scale > .5) { scale -= .12; size() }
     },
     render(t) {
       if (level === 'low') { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86; renderer.setRenderTarget(null); return renderer.render(scene, camera) }

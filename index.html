@@ -32,11 +32,15 @@
   #drop{position:fixed;inset:12px;border:3px dashed #ff9a3c;border-radius:14px;background:#17131cb3;display:grid;place-items:center;font-size:24px;font-weight:650;pointer-events:none}
   #notice{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#ff9a3c;color:#1d1206;font-weight:600;border-radius:7px;padding:6px 14px;max-width:calc(100vw - 64px);text-align:center}
   @media (max-width:700px){#keys{display:none} .hud{top:68px}}
+  #cover{position:fixed;inset:0;display:grid;place-items:center;background:#f7931a;color:#000;font-size:22px;font-weight:700;transition:opacity .45s;pointer-events:none}
+  #fps{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:6px 12px;font-size:13px;white-space:nowrap}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="A walkable view of the district"></canvas>
+<div id="cover" role="status">Entering Orange City</div>
+<div id="fps" hidden></div>
 <div class="hud"><h1 id="name"></h1><p id="by"></p><p id="about"></p></div>
 <div id="said" role="status" hidden></div><div id="prompt" hidden></div>
 <div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use</div>

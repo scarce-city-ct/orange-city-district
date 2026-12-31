@@ -37,7 +37,7 @@ const parcelAt = (x, z) => {
 
 const canvas = $('world')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
 // Never wider than 76 degrees across, so shapes near the edge of a wide screen don't stretch.
 function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 * Math.atan(Math.tan(38 * Math.PI / 180) / aspect) * 180 / Math.PI); camera.updateProjectionMatrix() }
@@ -64,6 +64,22 @@ frames.forEach((f, i) => {
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
+// Every build can ask for lights, but the city only ever runs a few. They go to the nearest ones and fade as they change hands.
+const lamps = Array.from({ length: picture.level === 'high' ? 6 : 4 }, () => { const l = new THREE.PointLight('#fff', 0, 10); scene.add(l); return { l, for: null, next: null } }), spot = new THREE.Vector3()
+function lend() {
+  const near = []
+  for (const b of live.values()) for (const q of b?.lights ?? []) { q.o.getWorldPosition(spot); near.push([Math.hypot(spot.x - player.x, spot.z - player.z) - q.reach, q]) }
+  const want = new Set(near.sort((a, b) => a[0] - b[0]).slice(0, lamps.length).map(n => n[1]))
+  for (const a of lamps) { if (want.has(a.for)) { a.next = a.for; want.delete(a.for) } else a.next = null }
+  for (const q of want) { const a = lamps.find(a => !a.next); if (a) a.next = q }
+}
+function fade(dt) {
+  for (const a of lamps) {
+    if (a.for !== a.next && a.l.intensity < .5) { a.for = a.next; a.l.intensity = 0; if (a.for) { a.for.o.getWorldPosition(a.l.position); a.l.color.copy(a.for.color); a.l.distance = a.for.reach } }
+    const to = a.for && a.for === a.next ? a.for.power : 0; a.l.intensity += (to - a.l.intensity) * Math.min(1, dt * 6)
+  }
+}
+
 const player = { x: 0, y: 0, z: 0 }
 const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
@@ -81,10 +97,10 @@ function stream() {
         b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
         scene.add(b.root)
         if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
-        live.set(i, { ...b, p, f, index: i })
+        live.set(i, Object.assign(b, { p, f, index: i })); renderer.shadowMap.needsUpdate = true
         if (sounds) sounds.add(live.get(i))
       }).catch(e => console.error(`Parcel ${i}:`, e))
-    } else if (d > DROP && live.get(i)) { sounds?.remove(live.get(i)); live.get(i).dispose(); live.delete(i) }
+    } else if (d > DROP && live.get(i)) { sounds?.remove(live.get(i)); live.get(i).dispose(); live.delete(i); renderer.shadowMap.needsUpdate = true }
   }
 }
 
@@ -199,7 +215,7 @@ makeTester({
   /** Four views in one picture, for the pull request. */
   async photos() {
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
-    renderer.setPixelRatio(1); renderer.setSize(w, h, false); setLens(w / h); picture.resize(w, h)
+    setLens(w / h); picture.resize(w, h, 1)
     Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
     renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
     return new Promise(done => sheet.toBlob(done, 'image/png'))
@@ -207,20 +223,25 @@ makeTester({
   resume() { player.fixed = false; canvas.focus() },
 })
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); setLens(w / h); picture.resize(w, h) }
+function resize() { const w = innerWidth, h = innerHeight; setLens(w / h); picture.resize(w, h, Math.min(devicePixelRatio, 2)) }
 addEventListener('resize', resize); resize()
 
 if (/(^|\.)orange\.city$/.test(location.hostname)) $('home').hidden = false
-const placed = location.hash.slice(1) || document.documentElement.dataset.start
+const placed = location.hash.slice(1).replace('fps', '') || document.documentElement.dataset.start
 if (Object.hasOwn(PLACES, placed) && !query.has('view') && !frames[wanted]) goTo(placed)
 addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
 $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
+
+let cover = $('cover'), frames20 = 0, since = 0, shaded = 0, shadeX = NaN, shadeZ = NaN
+if (query.has('shot')) { cover.remove(); cover = null }
+// Add #fps or ?fps to the address to see how fast the city runs on your device.
+const meter = query.has('fps') || location.hash === '#fps' ? $('fps') : null; if (meter) meter.hidden = false
 
 renderer.setAnimationLoop(() => {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
-  if (t - streamed > .4) { streamed = t; stream(); label() }
+  if (t - streamed > .4) { streamed = t; stream(); lend(); label() }
   const on = (...k) => k.some(c => keys.has(c))
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - touch.y, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.x
   const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5) * dt / n
@@ -235,14 +256,24 @@ renderer.setAnimationLoop(() => {
   }
   draw(t, dt)
   look(); if (t > saidUntil) $('said').hidden = true
-  canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i)))
+  canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i) && !live.get(i).loading))
+  if (cover && (canvas.dataset.ready === 'true' || t > 12)) { const c = cover; cover = null; c.style.opacity = 0; setTimeout(() => c.remove(), 500) }
+  if (meter) { frames20++; if (t - since > .5) { meter.textContent = `${Math.round(frames20 / (t - since))} frames a second, ${picture.level} quality at ${Math.round(picture.scale * 100)}%`; since = t; frames20 = 0 } }
 })
+let late = false
 function draw(t, dt) {
   camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
   const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4 // Moves in steps, so shadow edges don't crawl.
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN.x * 90, SUN.y * 90, sz + SUN.z * 90); sky.position.set(player.x, 0, player.z)
   street.position.set(player.x, 0, player.z)
-  for (const b of live.values()) b?.tick(t, dt)
+  let stirred = false
+  for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) stirred = true }
+  if (garden.stirred) stirred = true
+  // Shadows are the same from one frame to the next unless something moved, so they are drawn only when needed.
+  if (sx !== shadeX || sz !== shadeZ) { shadeX = sx; shadeZ = sz; renderer.shadowMap.needsUpdate = true } else if (stirred && Math.abs(t - shaded) > .08) renderer.shadowMap.needsUpdate = true; else if (stirred) late = true
+  if (late && Math.abs(t - shaded) > .08) { late = false; renderer.shadowMap.needsUpdate = true }
+  if (renderer.shadowMap.needsUpdate) shaded = t
+  fade(dt)
   picture.render(t)
 }
 Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture } }) // For previews and tests.

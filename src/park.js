@@ -140,7 +140,6 @@ export function makePark(scene, { district, squares, frames, width, height, buil
 
   const leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, flatShading: true }), leafy = [barkMat, heartMat, leafMat]
   const kinds = {
-    oak: [oak(), leafy, true], poplar: [poplar(), leafy, true], citrus: [citrus(), leafy, true],
     rock: [boulder(), dress(std({ color: '#a59a8c' }), 'concrete', { scale: .5 }), true],
     pad: [new THREE.CircleGeometry(1, 14, .25, 5.85).rotateX(-Math.PI / 2), std({ color: '#5f9a4a', side: THREE.DoubleSide }), false],
     bloom: [petals('#ffe3ef', .55, .2), leaf, false], tuft: [tuft(), leaf, false], petalA: [flower('#ff8a2a'), leaf, false], petalB: [flower('#fff1d6'), leaf, false],
@@ -152,9 +151,41 @@ export function makePark(scene, { district, squares, frames, width, height, buil
     const by = new Map(); for (const o of parts[name]) { const k = `${Math.floor(o.x / 96)},${Math.floor(o.z / 96)}`; by.has(k) ? by.get(k).push(o) : by.set(k, [o]) }
     for (const list of by.values()) {
       const o = new THREE.InstancedMesh(geo, mat, list.length); o.castShadow = cast; o.receiveShadow = true
-      list.forEach((p, i) => { o.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.turn), new THREE.Vector3(p.s, p.sy, p.s))); if ((mat === leaf || mat === leafy) && name !== 'bench' && name !== 'lamp') o.setColorAt(i, tone.setHSL(.1 + (p.tint ?? .5) * .12, mat === leafy ? .38 : .25, .74 + hash(p.x, p.z) * .22)) })
+      list.forEach((p, i) => { o.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.turn), new THREE.Vector3(p.s, p.sy, p.s))); if (mat === leaf && name !== 'bench' && name !== 'lamp') o.setColorAt(i, tone.setHSL(.1 + (p.tint ?? .5) * .12, .25, .74 + hash(p.x, p.z) * .22)) })
       o.computeBoundingSphere(); scene.add(o); tiles.push({ o, far: ['tuft', 'petalA', 'petalB', 'bloom', 'pad'].includes(name) ? 95 : name === 'rock' || name === 'bench' ? 220 : 520 })
     }
+  }
+
+  // Trees: full detail close to you, and a light copy with fewer, larger leaves further off, where you can't tell.
+  const NEAR = { high: 58, mid: 44, low: 26 }[level], woods = []
+  for (const [name, make] of Object.entries({ oak, poplar, citrus })) {
+    const mesh = (geo, mat, n, cast) => { const o = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); o.castShadow = cast; o.receiveShadow = true; o.setColorAt(0, tone); o.count = 0; scene.add(o); return o }
+    const all = parts[name].map(p => ({ x: p.x, z: p.z, m: m4.compose(new THREE.Vector3(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.turn), new THREE.Vector3(p.s, p.sy, p.s)).clone(), c: new THREE.Color().setHSL(.1 + (p.tint ?? .5) * .12, .38, .74 + hash(p.x, p.z) * .22) }))
+    const close = mesh(make(false), leafy, Math.min(all.length, 260), true), geo = make(true), by = new Map()
+    close.frustumCulled = false
+    for (const p of all) { const k = `${Math.floor(p.x / 96)},${Math.floor(p.z / 96)}`; by.has(k) ? by.get(k).push(p) : by.set(k, [p]) }
+    woods.push({ close, tiles: [...by.values()].map(list => {
+      const o = mesh(geo, [heartMat, leafMat], list.length, false); list.forEach((p, i) => o.setMatrixAt(i, p.m)); o.count = list.length; o.computeBoundingSphere()
+      return { o, list, x: o.boundingSphere.center.x, z: o.boundingSphere.center.z, r: o.boundingSphere.radius, mixed: true }
+    }) })
+  }
+  let wx = NaN, wz = NaN
+  /** Moves trees between the two kinds as you walk. Returns true if any changed. */
+  const sortTrees = () => {
+    if (Math.hypot(player.x - wx, player.z - wz) < 5) return false
+    wx = player.x; wz = player.z
+    for (const { close, tiles } of woods) {
+      let n = 0
+      for (const t of tiles) {
+        const mixed = Math.hypot(t.x - wx, t.z - wz) - t.r < NEAR
+        if (!mixed && !t.mixed) continue
+        t.mixed = mixed; let k = 0
+        for (const p of t.list) if (mixed && n < close.instanceMatrix.count && Math.hypot(p.x - wx, p.z - wz) < NEAR) { close.setMatrixAt(n, p.m); close.setColorAt(n++, p.c) } else { t.o.setMatrixAt(k, p.m); t.o.setColorAt(k++, p.c) }
+        t.o.count = k; t.o.visible = k > 0; t.o.instanceMatrix.needsUpdate = t.o.instanceColor.needsUpdate = true
+      }
+      close.count = n; close.visible = n > 0; close.instanceMatrix.needsUpdate = close.instanceColor.needsUpdate = true
+    }
+    return true
   }
 
   // Real grass around your feet. The clear ground is painted once as a picture, then blades are laid out only near the visitor.
@@ -172,15 +203,17 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   solids.push({ at: [LAKE.x, 3, LAKE.z], half: [1, 3, 1], on: true })
   for (const s of [-1, 1]) for (const e of [-1, 1]) { const L = reach(s) - DECK.from; solids.push({ at: [LAKE.x + e * (DECK.half + .05), 1.6, LAKE.z + s * (DECK.from + L / 2)], half: [.08, 1.6, L / 2], on: true }) }
   const onDeck = (x, z) => Math.abs(x - LAKE.x) <= DECK.half + .2 ? arch(Math.abs(z - LAKE.z), Math.sign(z - LAKE.z)) : -1
-  let last = -9
+  let last = -9, moved = true
   return {
     paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
     interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `Twenty-one oranges, one for each of the first 21 builders. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit.` : 'None are lit yet.'} One lights up each time a build joins the city.` }],
     /** The lake stops you, unless you're on a bridge or the island. */
     blocked: (x, z) => inLake(x, z, .6) && !onIsland(x, z) && onDeck(x, z) < 0,
     floor: (x, z) => { const d = onDeck(x, z); return d >= 0 ? d : onIsland(x, z) ? .46 : 0 },
+    /** True once when the trees near you have changed, so their shadows need drawing again. */
+    get stirred() { const s = moved; moved = false; return s },
     tick(t) {
-      flow.value = t; wind.value = t; blades.follow(t)
+      flow.value = t; wind.value = t; blades.follow(t); if (sortTrees()) moved = true
       if (t - last < .3) return; last = t
       for (const { o, far } of tiles) o.visible = o.boundingSphere.center.distanceTo(camera.position) - o.boundingSphere.radius < far
     },
@@ -197,27 +230,28 @@ const lump = (r, x, y, z, squash = .85, seed = 1, detail = 1) => { const g = new
 const pole = (r0, r1, h, x = 0, z = 0, y = 0, sides = 7) => new THREE.CylinderGeometry(r1, r0, h, sides, 1).translate(x, y + h / 2, z)
 const join = list => { const g = mergeGeometries(list); g.computeVertexNormals(); return g }
 /** A tree in three pieces that share one mesh: bark, a dark heart that stops you seeing through, and cards of leaves. */
-function grow(bark, balls, { cards = 26, size = 1.25, green = '#7dab4a', dark = '#4d7535', fruit } = {}) {
+function grow(bark, balls, { lite = false, cards = 26, size = 1.25, green = '#7dab4a', dark = '#4d7535', fruit } = {}) {
   const c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), hearts = [], pos = [], nor = [], uv = [], col = [], g = new THREE.Color(green), k = new THREE.Color(dark), t = new THREE.Color()
   const top = Math.max(...balls.map(b => b[2] + b[0])), low = Math.min(...balls.map(b => b[2] - b[0])), mx = balls.reduce((s, b) => s + b[1], 0) / balls.length, mz = balls.reduce((s, b) => s + b[3], 0) / balls.length
   balls.forEach(([r, x, y, z, tall = .85], b) => {
-    hearts.push(paint(new THREE.IcosahedronGeometry(r * .62, 1).scale(1, tall, 1).translate(x, y, z), dark, .1))
-    const count = Math.round(cards * r * r / 3.2)
+    hearts.push(paint(new THREE.IcosahedronGeometry(r * (lite ? .54 : .62), lite ? 0 : 1).scale(1, tall, 1).translate(x, y, z), dark, .1))
+    const count = Math.max(4, Math.round(cards * r * r / 3.2 * (lite ? .32 : 1)))
     for (let i = 0; i < count; i++) { const u = 1 - 2 * (i + .5) / count, a = i * 2.39996 + b, w = Math.sqrt(1 - u * u), out = .66 + hash(i, b + 7) * .42
       d.set(Math.cos(a) * w, u, Math.sin(a) * w); c.set(x + d.x * r * out, y + d.y * r * out * tall, z + d.z * r * out)
       q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.set(d.x + (hash(i, 31) - .5) * 1.3, d.y + (hash(i, 32) - .5) * 1.3, d.z + (hash(i, 33) - .5) * 1.3).normalize())
-      const s = size * (.75 + hash(i, b + 3) * .55), roll = hash(i, 34) * 6.28, tile = Math.floor(hash(i, b + 60) * 4), v = ease(low, top, c.y)
+      const s = size * (lite ? 1.85 : 1) * (.75 + hash(i, b + 3) * .55), roll = hash(i, 34) * 6.28, tile = Math.floor(hash(i, b + 60) * 4), v = ease(low, top, c.y)
       t.copy(k).lerp(g, .5 + .5 * v).offsetHSL((hash(i, 61) - .5) * .03, 0, (hash(i, 62) - .5) * .07)
       n.set(c.x - mx, (c.y - (low + top) / 2) * 1.1 + r * .5, c.z - mz).normalize()
       for (const [p, o] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const e = new THREE.Vector3((p * Math.cos(roll) - o * Math.sin(roll)) * s / 2, (p * Math.sin(roll) + o * Math.cos(roll)) * s / 2, 0).applyQuaternion(q).add(c); pos.push(e.x, e.y, e.z); nor.push(n.x, n.y, n.z); uv.push((tile % 2 + (p + 1) / 2) / 2, ((tile >> 1) + (o + 1) / 2) / 2); col.push(t.r, t.g, t.b) } }
   })
   const plain = l => { const m = mergeGeometries(l); m.computeVertexNormals(); m.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(m.attributes.position.count * 2), 2)); return m }
   const leaves = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  if (lite) return mergeGeometries([plain([...bark, ...hearts, ...(fruit ?? [])]), leaves], true)
   return mergeGeometries([plain(bark), plain(fruit ? [...hearts, ...fruit] : hearts), leaves], true)
 }
-const oak = () => grow([paint(pole(.4, .24, 3.8, 0, 0, 0, 9), '#8d7460', .1), paint(new THREE.CylinderGeometry(.1, .17, 2.2, 6).translate(0, 1.1, 0).rotateZ(-.75).translate(.1, 2.7, 0), '#8d7460', .1), paint(new THREE.CylinderGeometry(.09, .16, 2, 6).translate(0, 1, 0).rotateZ(.8).rotateY(.6).translate(-.1, 2.9, 0), '#8d7460', .1)], [[2.4, 0, 5.2, 0], [1.75, 1.7, 4.5, .5], [1.7, -1.5, 4.7, -.6], [1.5, .1, 6.8, .3], [1.3, -.3, 4.4, 1.6], [1.3, .5, 4.6, -1.7]], { cards: 34 })
-const poplar = () => grow([paint(pole(.3, .2, 2, 0, 0, 0, 8), '#8d7a68', .1)], [[1.2, 0, 3, 0, 1.5], [1.15, .1, 5.3, 0, 1.6], [.85, 0, 7.6, 0, 1.7]], { cards: 92, size: .95, green: '#719c46', dark: '#456a34' })
-const citrus = () => grow([paint(pole(.24, .17, 1.9, 0, 0, 0, 8), '#8d7460', .1)], [[1.55, 0, 3, 0, .9], [1.05, .8, 2.55, .5], [1, -.7, 2.6, -.5]], { cards: 74, size: .85, green: '#5f9c40', dark: '#38682f', fruit: range2(15).map(i => { const a = i * 2.4, y = 2.05 + (i % 5) * .45, r = 1.86 * Math.sqrt(Math.max(.2, 1 - ((y - 2.95) / 1.8) ** 2)); return paint(new THREE.IcosahedronGeometry(.17, 1).translate(Math.cos(a) * r, y, Math.sin(a) * r), '#ff8316') }) })
+const oak = lite => grow([paint(pole(.4, .24, 3.8, 0, 0, 0, 9), '#8d7460', .1), paint(new THREE.CylinderGeometry(.1, .17, 2.2, 6).translate(0, 1.1, 0).rotateZ(-.75).translate(.1, 2.7, 0), '#8d7460', .1), paint(new THREE.CylinderGeometry(.09, .16, 2, 6).translate(0, 1, 0).rotateZ(.8).rotateY(.6).translate(-.1, 2.9, 0), '#8d7460', .1)], [[2.4, 0, 5.2, 0], [1.75, 1.7, 4.5, .5], [1.7, -1.5, 4.7, -.6], [1.5, .1, 6.8, .3], [1.3, -.3, 4.4, 1.6], [1.3, .5, 4.6, -1.7]], { lite, cards: 34 })
+const poplar = lite => grow([paint(pole(.3, .2, 2, 0, 0, 0, 8), '#8d7a68', .1)], [[1.2, 0, 3, 0, 1.5], [1.15, .1, 5.3, 0, 1.6], [.85, 0, 7.6, 0, 1.7]], { lite, cards: 92, size: .95, green: '#719c46', dark: '#456a34' })
+const citrus = lite => grow([paint(pole(.24, .17, 1.9, 0, 0, 0, 8), '#8d7460', .1)], [[1.55, 0, 3, 0, .9], [1.05, .8, 2.55, .5], [1, -.7, 2.6, -.5]], { lite, cards: 74, size: .85, green: '#5f9c40', dark: '#38682f', fruit: range2(lite ? 8 : 15).map(i => { const a = i * 2.4, y = 2.05 + (i % 5) * .45, r = 1.86 * Math.sqrt(Math.max(.2, 1 - ((y - 2.95) / 1.8) ** 2)); return paint(new THREE.IcosahedronGeometry(lite ? .21 : .17, lite ? 0 : 1).translate(Math.cos(a) * r, y, Math.sin(a) * r), '#ff8316') }) })
 const boulder = () => { const g = lump(1, 0, 0, 0, .62, 5, 2); g.deleteAttribute('uv'); g.scale(1, 1, .85); g.computeVertexNormals(); return g }
 const range2 = n => Array.from({ length: n }, (_, i) => i)
 const petals = (color, r, h) => join(range2(6).map(i => paint(new THREE.ConeGeometry(r * .32, r, 4).rotateX(.9).translate(0, h, r * .35).rotateY(i * 1.047), color, .1)))
