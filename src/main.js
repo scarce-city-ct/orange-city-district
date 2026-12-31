@@ -6,6 +6,8 @@ import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
 import { makeSky, SUN } from './sky.js'
+import { makePicture } from './picture.js'
+import { dress } from './surface.js'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
 const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
@@ -34,25 +36,25 @@ const parcelAt = (x, z) => {
 }
 
 const canvas = $('world')
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot') })
-renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.shadowMap.enabled = true
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
+const picture = makePicture(renderer, scene, camera, query.get('quality'))
 const sky = makeSky(scene, renderer)
 scene.add(new THREE.HemisphereLight('#cfd3f0', '#7d6a48', 1.1))
 const sun = new THREE.DirectionalLight('#ffd09a', 3.4)
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 })
+sun.castShadow = true; { const n = picture.level === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(n, n) } sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
+Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 })
 scene.add(sun, sun.target)
 
 // Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
-const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: '#5a5560', roughness: .95 }))
+const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), dress(new THREE.MeshStandardMaterial({ color: '#69656c', roughness: .95 }), 'asphalt'))
 street.rotation.x = -Math.PI / 2; street.receiveShadow = true; scene.add(street)
-const flat = (count, color, y) => {
-  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: .85 }), count)
+const flat = (count, color, y, kind) => {
+  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dress(new THREE.MeshStandardMaterial({ color, roughness: .9 }), kind), count)
   m.receiveShadow = true; m.position.y = y; m.frustumCulled = false; scene.add(m); return m
 }
-const lots = flat(frames.length, '#ffffff', .012), pads = flat(frames.length, '#c9702a', .008), mat = new THREE.Matrix4()
+const lots = flat(frames.length, '#ffffff', .012, 'gravel'), pads = flat(frames.length, '#c9702a', .008, 'tile'), mat = new THREE.Matrix4()
 frames.forEach((f, i) => {
   const lawn = park.has(i), w = lawn ? 0 : f.build, pad = lawn ? 0 : PAD * .8
   lots.setMatrixAt(i, mat.makeScale(w, 1, w).setPosition(f.cx, 0, f.cz))
@@ -60,7 +62,8 @@ frames.forEach((f, i) => {
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
-const garden = makePark(scene, { district, squares, frames, width, height, built, camera })
+const player = { x: 0, y: 0, z: 0 }
+const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
 const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
 let sounds
@@ -87,7 +90,7 @@ const wanted = Number((tryLoad && TRY) ?? query.get('parcel') ?? -1)
 const start = frames[wanted] ?? { cx: 846, cz: 700, size: 0, dir: 1 }
 // Places in the park: x, z, turn and tilt. #flyer at the end of the address starts you there.
 const PLACES = { flyer: [736, 688, 90, 13], terminus: [960, 676, 0, 9], tree: [846, 647, 0, 9], orchard: [1120, 690, 40, 2], lake: [846, 700, 0, 3] }, R = .35, STEP = .55
-const player = { x: start.cx, y: 0, z: start.cz + start.dir * (start.size / 2 + 5), fall: 0, yaw: start.dir < 0 ? Math.PI : 0, pitch: .05 }
+Object.assign(player, { x: start.cx, y: 0, z: start.cz + start.dir * (start.size / 2 + 5), fall: 0, yaw: start.dir < 0 ? Math.PI : 0, pitch: .05 })
 if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split(',').map(Number); Object.assign(player, { x: start.cx + x * start.dir, y, z: start.cz + z * start.dir, yaw: yaw * Math.PI / 180 + (start.dir < 0 ? Math.PI : 0), pitch: pitch * Math.PI / 180, fixed: true }) }
 
 function goTo(name) {
@@ -194,7 +197,7 @@ makeTester({
   /** Four views in one picture, for the pull request. */
   async photos() {
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
-    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix()
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); picture.resize(w, h)
     Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
     renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
     return new Promise(done => sheet.toBlob(done, 'image/png'))
@@ -202,7 +205,7 @@ makeTester({
   resume() { player.fixed = false; canvas.focus() },
 })
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); picture.resize(w, h) }
 addEventListener('resize', resize); resize()
 
 const placed = location.hash.slice(1) || document.documentElement.dataset.start
@@ -212,7 +215,8 @@ $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.valu
 
 renderer.setAnimationLoop(() => {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
-  const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime
+  const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
+  if (!document.hidden) picture.pace(real)
   if (t - streamed > .4) { streamed = t; stream(); label() }
   const on = (...k) => k.some(c => keys.has(c))
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - touch.y, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.x
@@ -232,9 +236,10 @@ renderer.setAnimationLoop(() => {
 })
 function draw(t, dt) {
   camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
-  sun.target.position.set(player.x, 0, player.z); sun.position.set(player.x + SUN.x * 80, SUN.y * 80, player.z + SUN.z * 80); sky.position.set(player.x, 0, player.z)
+  const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4 // Moves in steps, so shadow edges don't crawl.
+  sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN.x * 90, SUN.y * 90, sz + SUN.z * 90); sky.position.set(player.x, 0, player.z)
   street.position.set(player.x, 0, player.z)
   for (const b of live.values()) b?.tick(t, dt)
-  renderer.render(scene, camera)
+  picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture } }) // For previews and tests.

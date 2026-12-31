@@ -8,6 +8,7 @@ export const LIMITS = {
   text: 60, about: 280,
 }
 export const SHAPES = ['box', 'cylinder', 'cone', 'sphere', 'torus', 'plane']
+export const SURFACES = ['plain', 'concrete', 'plaster', 'brick', 'stone', 'wood', 'tile', 'metal', 'panel', 'fabric', 'shingle', 'asphalt', 'gravel', 'bark']
 export const MOTIONS = ['spin', 'bob', 'pulse', 'sway']
 export const ACTIONS = ['toggle', 'open', 'say', 'sound', 'portal']
 export const FILES = { '.glb': 'model', '.mp3': 'sound' }
@@ -35,7 +36,7 @@ export function badText(text) {
 
 const ALLOWED = {
   root: ['version', 'parcel', 'name', 'about', 'builder', 'ground', 'parts', 'models', 'lights', 'signs', 'sounds', 'interactions', 'solids', 'credits'],
-  part: ['id', 'shape', 'at', 'size', 'turn', 'color', 'glow', 'metal', 'rough', 'opacity', 'motion', 'solid'],
+  part: ['id', 'shape', 'at', 'size', 'turn', 'color', 'surface', 'glow', 'metal', 'rough', 'opacity', 'motion', 'solid'],
   model: ['id', 'file', 'at', 'turn', 'scale', 'motion'],
   light: ['at', 'color', 'power', 'reach'],
   sign: ['text', 'at', 'turn', 'height', 'color', 'back'],
@@ -102,6 +103,7 @@ export function checkParcel(p, index, build, files = [], portals = {}) {
     name(q.id, w)
     if (!SHAPES.includes(q.shape)) bad(w, `shape must be one of ${SHAPES.join(', ')}`)
     if (!hex(q.color)) bad(w, 'needs a color like #ff8a1f')
+    if (q.surface !== undefined && !SURFACES.includes(q.surface)) bad(w, `surface must be one of ${SURFACES.join(', ')}`)
     if (!vec(q.at, 3)) return bad(w, 'needs "at": [x, y, z] in metres')
     if (!vec(q.size, 3) || q.size.some(v => v <= 0 || v > 200)) return bad(w, 'needs "size": [width, height, depth] in metres, all above 0')
     if (q.turn !== undefined && !vec(q.turn, 3)) return bad(w, '"turn" must be [x, y, z] in degrees')

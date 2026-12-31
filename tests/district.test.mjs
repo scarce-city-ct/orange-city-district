@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkFolder, checkScope, district } from '../tools/check.mjs'
 import { EDGE, expandSides, LOT, OPEN_SIDE, pack, parcelFrame, parcelSide } from '../src/layout.js'
-import { badText, checkParcel } from '../src/parcel.js'
+import { badText, checkParcel, SURFACES } from '../src/parcel.js'
+import { SURFACES as DRAWN } from '../src/surface.js'
 import { inspectGlb } from '../src/glb.js'
 import { checkFiles } from '../src/check.js'
 
@@ -131,4 +132,9 @@ test('the browser and the command line give the same answer', () => {
   p.about = 'Mint now'; assert.match(go(p).join(), /wallet or mint wording/)
   assert.match(checkFiles(new Map([['parcel.json', new TextEncoder().encode('{')]]), 'open', 26).problems.join(), /not valid JSON/)
   assert.match(checkFiles(new Map(), 'open', 26).problems.join(), /missing/)
+})
+test('every surface a builder can pick exists, and others are refused', () => {
+  assert.deepEqual([...SURFACES].sort(), [...DRAWN].sort())
+  assert.equal(problems(p => { p.parts[0].surface = 'brick' }), '')
+  assert.match(problems(p => { p.parts[0].surface = 'gold' }), /surface must be one of/)
 })

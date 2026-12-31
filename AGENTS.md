@@ -44,7 +44,9 @@ For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, 
 | `sounds` | `id`, `file`, `at`, `reach`, `volume`, `loop` |
 | `interactions` | What the E key does at a spot |
 
-**A part:** `{ "id": "door", "shape": "box", "at": [0, 1.5, 4], "size": [3, 3, 0.2], "color": "#c4622d" }`. `at` is its centre. Optional: `turn` (`[x, y, z]` degrees), `glow` 0 to 4, `metal`, `rough` and `opacity` 0 to 1, `motion`, and `solid: false` to let visitors pass through.
+**A part:** `{ "id": "door", "shape": "box", "at": [0, 1.5, 4], "size": [3, 3, 0.2], "color": "#c4622d" }`. `at` is its centre. Optional: `turn` (`[x, y, z]` degrees), `surface`, `glow` 0 to 4, `metal`, `rough` and `opacity` 0 to 1, `motion`, and `solid: false` to let visitors pass through.
+
+**Surface:** what a part is made of. Pick one of `plain`, `concrete`, `plaster`, `brick`, `stone`, `wood`, `tile`, `metal`, `panel`, `fabric`, `shingle`, `asphalt`, `gravel` or `bark`. It adds real grain, joints and shine at true size, keeps your colour, and costs nothing towards your limits. Use one on almost every part. Glowing and see-through parts ignore it.
 
 **Motion:** `{ "type": "spin", "speed": 0.5 }`. Types are `spin`, `bob`, `sway` and `pulse`. `speed` is -3 to 3 and `amount` is 0 to 1.
 
@@ -66,7 +68,7 @@ A sign on a box is not a finished build. Hide the sign: can you still tell what 
 1. **Idea.** Write one sentence about the place and one about what just happened there. Ask the owner if you aren't sure.
 2. **Shape.** Give it an outline people can recognise from down the street.
 3. **Way in.** Walk from the street, through the door and back out. Nothing may trap a visitor.
-4. **Close up.** Put worn, specific things at eye level: a cracked cup, a ladder left out, a half-finished sign.
+4. **Close up.** Give every part a `surface`. Put worn, specific things at eye level: a cracked cup, a ladder left out, a half-finished sign.
 5. **Light.** Choose one place for the eye to go. Most of the scene should be quieter than that.
 6. **All four sides.** Neighbours see the back and the roof.
 7. **One thing to do.** At least one interaction that belongs to the place.

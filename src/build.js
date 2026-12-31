@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { signWidth, turnedHalf } from './parcel.js'
+import { dress } from './surface.js'
 
 const rad = v => v * Math.PI / 180
 const shapes = {
@@ -27,6 +28,8 @@ export function buildParcel(p, fileUrl) {
       color: q.color, roughness: q.rough ?? .75, metalness: q.metal ?? 0, emissive: q.glow ? q.color : '#000000', emissiveIntensity: q.glow ?? 0,
       transparent: (q.opacity ?? 1) < 1, opacity: q.opacity ?? 1, side: q.shape === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
     })
+    // Every solid part gets a surface, and boxes get softened corners. Glowing and see-through parts stay clean.
+    if (material.opacity === 1 && !q.glow && q.shape !== 'plane') dress(material, q.surface ?? (q.metal > .5 ? 'metal' : 'plain'), { size: q.size, edge: q.shape === 'box' ? Math.min(.045, Math.min(...q.size) * .22) : 0 })
     own.push(material)
     const mesh = new THREE.Mesh(shapes[q.shape], material)
     mesh.scale.set(...(q.shape === 'plane' ? [q.size[0], q.size[1], 1] : q.size))

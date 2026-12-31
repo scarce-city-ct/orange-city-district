@@ -25,7 +25,7 @@ export function makeSky(scene, renderer) {
   dome.frustumCulled = false; dome.renderOrder = -1
   const only = new THREE.Scene(), make = new THREE.PMREMGenerator(renderer), floor = new THREE.Mesh(new THREE.CircleGeometry(600, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4c5540' }))
   floor.position.y = -20; only.add(dome, floor)
-  scene.environment = make.fromScene(only, .02, .1, 1000).texture; scene.environmentIntensity = .75
+  scene.environment = make.fromScene(only, .02, .1, 1000).texture; scene.environmentIntensity = .95
   scene.add(dome); scene.background = new THREE.Color(HAZE); scene.fog = new THREE.Fog(HAZE, 90, 520)
   return dome
 }

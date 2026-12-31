@@ -1,0 +1,61 @@
+// The last steps between the scene and the screen: contact shadows, glow, film-like colour and sharpening.
+// It starts at the level the device should manage, and steps down by itself if frames run long.
+import * as THREE from 'three'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+
+const LEVELS = ['low', 'mid', 'high'], VERT = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
+const shader = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })
+const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float near, far;
+  float lin(float d){ return near * far / (far - d * (far - near)); }
+  vec3 pos(vec2 p){ float d = texture2D(tDepth, p).x; vec4 q = inv * vec4(vec3(p, d) * 2. - 1., 1.); return q.xyz / q.w; }`
+
+export function makePicture(renderer, scene, camera, asked) {
+  const phone = matchMedia('(pointer: coarse)').matches
+  let level = LEVELS.includes(asked) ? asked : phone ? 'mid' : 'high', scale = 1, w = 1, h = 1
+  const beauty = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) })
+  const shade = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false }), done = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false })
+  const lens = { tDepth: { value: beauty.depthTexture }, inv: { value: camera.projectionMatrixInverse }, near: { value: camera.near }, far: { value: camera.far } }
+  const ao = new FullScreenQuad(shader({ ...lens, proj: { value: 1 }, size: { value: new THREE.Vector2() } }, `varying vec2 v; uniform float proj; uniform vec2 size; ${DEPTH}
+    void main(){ float d = texture2D(tDepth, v).x; if (d > .99999) { gl_FragColor = vec4(1.); return; }
+      vec3 p = pos(v); vec2 t = 1. / size; vec3 r = pos(v + vec2(t.x, 0.)) - p, l = p - pos(v - vec2(t.x, 0.)), u = pos(v + vec2(0., t.y)) - p, b = p - pos(v - vec2(0., t.y));
+      vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
+      float turn = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), sum = 0., R = 1.5, px = clamp(R * proj / -p.z, 3. * t.y, .16);
+      for (int i = 0; i < 14; i++) { float k = (float(i) + .5) / 14., a = turn + k * 15.08; vec3 q = pos(v + vec2(cos(a) * size.y / size.x, sin(a)) * k * px) - p; float m = dot(q, q); sum += max(0., dot(q, n) - .012 * -p.z * .12 - .01) / (m + .02) * smoothstep(R * R * 1.6, R * R * .3, m); }
+      gl_FragColor = vec4(vec3(clamp(1. - sum / 14. * 1.7, 0., 1.)), 1.); }`))
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .5, 1.3); bloom.renderToScreen = false
+  const mix = new FullScreenQuad(shader({ ...lens, tMap: { value: beauty.texture }, tShade: { value: shade.texture }, size: { value: new THREE.Vector2() }, on: { value: 1 }, toneMappingExposure: { value: 1.72 } }, `varying vec2 v; uniform sampler2D tMap, tShade; uniform vec2 size; uniform float on; ${DEPTH}
+    #define saturate(a) clamp(a, 0., 1.)
+    #include <tonemapping_pars_fragment>
+    void main(){ vec3 c = texture2D(tMap, v).rgb; float d = texture2D(tDepth, v).x;
+      if (on > .5 && d < .99999) { float z = lin(d), s = 0., k = 0.; for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec2 p = v + (vec2(float(i), float(j)) + .5) / size; float g = 1. / (.02 + abs(lin(texture2D(tDepth, p).x) - z) / z * 12.); s += texture2D(tShade, p).r * g; k += g; } float o = s / k; c *= mix(vec3(o), pow(vec3(o), vec3(.82, .95, 1.)), .6); }
+      c = AgXToneMapping(c); float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.38), 0.); c = pow(c, vec3(1.3)) * 1.1;
+      gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(.41666)) - .055, step(.0031308, c)), 1.); }`))
+  const last = new FullScreenQuad(shader({ tMap: { value: done.texture }, size: { value: new THREE.Vector2() }, time: { value: 0 } }, `varying vec2 v; uniform sampler2D tMap; uniform vec2 size; uniform float time;
+    void main(){ vec2 t = 1. / size; vec3 c = texture2D(tMap, v).rgb, a = texture2D(tMap, v - vec2(0., t.y)).rgb, b = texture2D(tMap, v + vec2(0., t.y)).rgb, l = texture2D(tMap, v - vec2(t.x, 0.)).rgb, r = texture2D(tMap, v + vec2(t.x, 0.)).rgb;
+      vec3 lo = min(c, min(min(a, b), min(l, r))), hi = max(c, max(max(a, b), max(l, r))), k = sqrt(clamp(min(lo, 1. - hi) / max(hi, vec3(1e-3)), 0., 1.)) * -.17;
+      c = clamp((c + (a + b + l + r) * k) / (1. + 4. * k), 0., 1.); vec2 q = v - .5; c *= 1. - dot(q, q) * .28;
+      c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + time, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(c, 1.); }`))
+
+  const size = () => { const r = renderer.getPixelRatio() * scale, x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); shade.setSize(x >> 1, y >> 1); bloom.setSize(x >> 1, y >> 1); mix.material.uniforms.size.value.set(x >> 1, y >> 1); ao.material.uniforms.size.value.set(x >> 1, y >> 1); last.material.uniforms.size.value.set(x, y) }
+  let slow = 0, seen = 0
+  return {
+    get level() { return level }, set level(v) { level = v },
+    resize(a, b) { w = a; h = b; size() },
+    /** Call once a frame with the real time since the last one, in seconds. */
+    pace(s) {
+      if (asked || s > .4) return
+      seen++; slow = slow * .97 + s * .03
+      if (seen > 160 && slow > .027) { seen = 0; slow = 0; if (level === 'high') level = 'mid'; else if (scale > .7) { scale -= .2; size() } else level = 'low' }
+    },
+    render(t) {
+      if (level === 'low') { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86; renderer.setRenderTarget(null); return renderer.render(scene, camera) }
+      renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(beauty); renderer.clear(); renderer.render(scene, camera)
+      const deep = level === 'high'
+      if (deep) { ao.material.uniforms.proj.value = .5 / Math.tan(camera.fov * Math.PI / 360); renderer.setRenderTarget(shade); ao.render(renderer) }
+      bloom.render(renderer, null, beauty, 0, false)
+      mix.material.uniforms.on.value = deep ? 1 : 0; renderer.setRenderTarget(done); mix.render(renderer)
+      last.material.uniforms.time.value = t * 60 % 64; renderer.setRenderTarget(null); last.render(renderer)
+    },
+  }
+}
