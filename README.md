@@ -46,8 +46,8 @@ After the merge, we comment on your pull request with how to reach us privately,
 We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
-- **The outer 3 m of every parcel is public.** It forms the streets. You build on the 26 x 26 m inside.
-- **Our current idea for funding the district is artifact drops.** Orange City may place collectibles in the public edge of any parcel, including yours, for visitors to find and mint. They will never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
+- **The outer 3 m of every parcel is reserved as public street.** You build on the 26 x 26 m inside.
+- **Our current idea for funding the district is artifact drops.** They would happen on that reserved street, on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
 The full version is in [TERMS.md](TERMS.md).
