@@ -16,5 +16,5 @@ test('some of the street is under water, about half is damp, and the rest is dry
 })
 test('the pattern has no seams', () => { let edge = 0, inner = 0; for (let y = 0; y < N; y++) { edge += Math.abs(at(0, y / N, 0) - at((N - 1) / N, y / N, 0)); inner += Math.abs(at(.5, y / N, 0) - at(.5 + 1 / N, y / N, 0)) } assert(edge < inner * 3 + 1) })
 test('the shader lays water where these tests say it does', () => { const s = readFileSync(new URL('../src/street.js', import.meta.url), 'utf8'); assert(s.includes('p / 61.).r * .62') && s.includes('* p / 23.).g * .38')) })
-test('mirrored streets go first on a slow device, before anything gets less sharp', () => { const s = easier({ level: 'high', scale: 1, contact: true }); assert.equal(s.level, 'mid'); assert.equal(s.scale, 1) })
+test('mirrored streets go first on a slow device, before anything gets less sharp', () => { const s = easier({ level: 'high', scale: 1, contact: true }, 1 / 40); assert.equal(s.level, 'mid'); assert.equal(s.scale, 1) })
 test('only the street gets wet: lots and drop pads keep the plain ground', () => { const s = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.match(s, /lots = flat\(.*'gravel'\), pads = flat\(.*'tile'\)/); assert.match(s, /makeStreet\(scene, \{ skip: \[lots, pads/) })

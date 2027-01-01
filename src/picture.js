@@ -5,8 +5,19 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const LEVELS = ['low', 'mid', 'high'], VERT = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
-/** One step easier on a slow device. Extras go before sharpness: first the high level with its mirrored streets, then contact shadows. */
-export const easier = s => s.level === 'high' ? { ...s, level: 'mid' } : s.level === 'mid' && s.contact ? { ...s, contact: false } : s.scale > .75 ? { ...s, scale: s.scale - .14 } : s.level === 'mid' ? { ...s, level: 'low' } : s.scale > .5 ? { ...s, scale: s.scale - .12 } : s
+/**
+ * One step easier on a slow device, given how long a frame takes in seconds, or the same again if nothing should change.
+ * Extras go first, starting with the mirrored streets, to reach 42 frames a second. Sharpness goes only to hold 30, and not at all once `fixed` says it doesn't help.
+ */
+export function easier(s, took) {
+  if (took <= .0235) return s
+  if (s.level === 'high') return { ...s, level: 'mid' }
+  if (s.level === 'mid' && s.contact) return { ...s, contact: false }
+  if (took <= .034) return s
+  if (!s.fixed && s.scale > .75) return { ...s, scale: s.scale - .14 }
+  if (s.level === 'mid') return { ...s, level: 'low' }
+  return !s.fixed && s.scale > .6 ? { ...s, scale: s.scale - .12 } : s
+}
 const shader = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })
 const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float near, far;
   float lin(float d){ return near * far / (far - d * (far - near)); }
@@ -19,6 +30,7 @@ export function makePicture(renderer, scene, camera, asked) {
   const modest = phone || /Intel|Iris|UHD|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu)
   let level = LEVELS.includes(asked) ? asked : modest ? 'mid' : 'high', scale = 1, contact = true, w = 1, h = 1, base = 1
   const beauty = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) })
+  const plain = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }) // What low draws into.
   const shade = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false }), done = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false })
   const lens = { tDepth: { value: beauty.depthTexture }, inv: { value: camera.projectionMatrixInverse }, near: { value: camera.near }, far: { value: camera.far } }
   // Contact shadows look at a few points around each pixel: 14 on high, and 7 at a smaller size on mid.
@@ -44,8 +56,8 @@ export function makePicture(renderer, scene, camera, asked) {
       c = clamp((c + (a + b + l + r) * k) / (1. + 4. * k), 0., 1.); vec2 q = v - .5; c *= 1. - dot(q, q) * .28;
       c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + time, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(c, 1.); }`))
 
-  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y); street?.resize(x, y) }
-  let sum = 0, seen = 0, rest = 1.5, exposure = [1, 1]
+  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); (level === 'low' ? plain : beauty).setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y); street?.resize(x, y) }
+  let sum = 0, seen = 0, rest = 1.5, sharper = null, fixed = false
   return {
     get level() { return level }, set level(v) { level = v; size() },
     get scale() { return scale },
@@ -53,8 +65,8 @@ export function makePicture(renderer, scene, camera, asked) {
     near(v) { if (camera.near !== v) { camera.near = v; camera.updateProjectionMatrix(); lens.near.value = v } },
     /** The wet street, and a function saying how much it should mirror from where you stand. Only high draws the mirror. */
     wet(s, show) { street = s; mirrored = show; size() },
-    /** Sets how bright the picture is and how far bright things glow, for the time of day. */
-    look(T) { exposure = T.exposure; mix.material.uniforms.toneMappingExposure.value = 1.72 * exposure[0]; [bloom.strength, bloom.radius, bloom.threshold] = T.bloom },
+    /** Sets how bright the picture is and how far bright things glow. */
+    look(T) { mix.material.uniforms.toneMappingExposure.value = 1.72 * T.exposure; [bloom.strength, bloom.radius, bloom.threshold] = T.bloom },
     /** Runs `fn` with the best picture this city can draw, then puts the visitor's own level back. */
     best(fn) { const keep = { level, scale, contact }; level = 'high'; scale = 1; try { return fn() } finally { ({ level, scale, contact } = keep); size() } },
     resize(a, b, ratio) { w = a; h = b; base = ratio; size() },
@@ -63,21 +75,29 @@ export function makePicture(renderer, scene, camera, asked) {
       if (asked || s > .4) return
       if (rest > 0) return void (rest -= s)
       sum += s; if (++seen < 45) return
-      const slow = sum / seen > .0235; sum = seen = 0
-      if (!slow) return
-      rest = .5
-      ({ level, scale, contact } = easier({ level, scale, contact })); size()
+      const took = sum / seen; sum = seen = 0
+      // If the last loss of sharpness didn't help, the graphics card isn't what's slow. It comes back, and stays.
+      if (sharper && took > sharper.took * .94) { scale = sharper.scale; fixed = true; size() }
+      sharper = null
+      const now = { level, scale, contact, fixed }, next = easier(now, took); if (next === now) return
+      rest = .5; if (next.scale < scale) sharper = { took, scale }
+      ;({ level, scale, contact } = next); size()
+    },
+    /** Builds everything an object needs to be drawn, before it's shown. Without this the picture stops while it happens, for seconds on some computers. */
+    async ready(object) {
+      const was = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(beauty)
+      const done = renderer.compileAsync(object, camera, scene); renderer.setRenderTarget(was); renderer.toneMapping = tone
+      await Promise.race([done, new Promise(r => setTimeout(r, 8000))])
     },
     render(t) {
-      if (level !== 'high') street?.reflect(renderer, camera, 0)
-      if (level === 'low') { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86 * exposure[1]; renderer.setRenderTarget(null); return renderer.render(scene, camera) }
-      renderer.toneMapping = THREE.NoToneMapping
-      if (level === 'high') street?.reflect(renderer, camera, mirrored())
-      renderer.setRenderTarget(beauty); renderer.clear(); renderer.render(scene, camera)
+      // Every level draws the city in the same way, so changing level never makes the browser rebuild its shaders.
+      const low = level === 'low', from = low ? plain : beauty, u = mix.material.uniforms
+      renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(from); renderer.clear(); renderer.render(scene, camera); u.tMap.value = from.texture
+      if (low) { u.on.value = 0; renderer.setRenderTarget(null); return mix.render(renderer) }
       const deep = level === 'high' || contact
       if (deep) { const q = ao[level]; q.material.uniforms.proj.value = .5 / Math.tan(camera.fov * Math.PI / 360); renderer.setRenderTarget(shade); q.render(renderer) }
       bloom.render(renderer, null, beauty, 0, false)
-      mix.material.uniforms.on.value = deep ? 1 : 0; renderer.setRenderTarget(done); mix.render(renderer)
+      u.on.value = deep ? 1 : 0; renderer.setRenderTarget(done); mix.render(renderer)
       last.material.uniforms.time.value = t * 60 % 64; renderer.setRenderTarget(null); last.render(renderer)
     },
   }

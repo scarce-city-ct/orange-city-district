@@ -10,7 +10,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
 
 /** `floor(x, z)` is the height of the ground, `free(x, z)` whether a frog could stand there. `talk` opens the conversation. */
-export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet }) {
+export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, ready = async () => {} }) {
   const met = new Set(); try { for (const h of JSON.parse(localStorage.getItem('orange-city-frogs') ?? '[]')) if (frogs.some(f => f.block === h)) met.add(h) } catch { /* A private window: start again each visit. */ }
   const spot = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }); { const g = spot.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(10,9,30,.62)'); q.addColorStop(.5, 'rgba(10,9,30,.34)'); q.addColorStop(1, 'rgba(10,9,30,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64) }
   const shadow = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), disc = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
@@ -25,6 +25,7 @@ export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet }) {
     f.state = 'loading'
     try {
       const { scene: body, animations } = await loader.loadAsync(urls[f.data.block])
+      await ready(body)
       if (f.state !== 'loading') return
       f.root = new THREE.Group(); f.root.add(body); f.mixer = new THREE.AnimationMixer(body)
       const clip = n => f.mixer.clipAction(animations.find(a => a.name === n)); f.idle = clip('idle'); f.walk = clip('walk'); f.idle.time = f.rest % 4; f.idle.play(); f.walk.play().setEffectiveWeight(0); f.walk.paused = true
