@@ -77,7 +77,7 @@ const garden = makePark(scene, { district, squares, frames, width, height, built
 const posts = makePosts(scene, lampSpots(squares, frames, new Set([...park, ...pocket.keys()])), picture.level)
 const street = makeStreet(scene, { skip: [lots, pads, ...garden.small], planted: [...garden.planted, ...posts.tiles] })
 const AMBERS = new THREE.Color(AMBER), GLOBE = new THREE.Color('#ffc470')
-const lights = makeLights(scene, { renderer, picture, player, posts: [...posts.spots.map(p => ({ ...p, y: POST.tall, color: AMBERS, power: 20, reach: 13 })), ...garden.lamps.map(l => ({ x: l.x, y: l.y, z: l.z, color: GLOBE, power: 15, reach: 11 }))] })
+const lights = makeLights(scene, { renderer, picture, player, posts: [...posts.spots.map(p => ({ ...p, y: POST.tall, color: AMBERS, power: 20, reach: 13 })), ...garden.lamps.map(l => ({ x: l.x, y: l.y, z: l.z, color: GLOBE, power: l.power ?? 15, reach: l.reach ?? 11, ground: l.ground ?? 0 }))] })
 function lend() {
   const near = lights.lend(live)
   // Without a mirror, puddles show the nearest lights. Each one fades out before it's far enough to be swapped for another.
@@ -331,4 +331,4 @@ function draw(t, dt) {
   lights.fade(dt); lights.shadows(t)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, street, lights, posts } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, camera, live, frames, garden, renderer, picture, bike, ride, pond, street, lights, posts } }) // For previews and tests.

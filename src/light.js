@@ -44,7 +44,7 @@ export function makeLights(scene, { renderer, picture, player, posts }) {
   const halo = soft(false, 'vec4 at = viewMatrix * vec4(aAt.xyz, 1.); at.xyz *= 1. - .5 / max(1., length(at.xyz)); at.xy += position.xy * aAt.w;', 'float k = pow(1. - d, 2.4) * hue.a;')
   // hue.a is the light's height over the ground in pool widths: a low light leaves a tight pool and a high one a wide, even one.
   const pool = soft(true, 'vec4 at = viewMatrix * vec4(aAt.xyz + position * aAt.w, 1.);', 'float r = d / hue.a, k = pow(1. + r * r, -1.5) * (1. - smoothstep(.55, 1., d));')
-  const street = posts.map(p => ({ at: new THREE.Vector3(p.x, p.y, p.z), color: p.color, power: p.power, reach: p.reach, open: true, ground: 0, lit: 0 }))
+  const street = posts.map(p => ({ at: new THREE.Vector3(p.x, p.y, p.z), color: p.color, power: p.power, reach: p.reach, open: true, ground: p.ground ?? 0, lit: 0 }))
 
   /** A parcel's lights, with where each one is and the floor below it, worked out once. */
   const known = b => { if (b.sources) return b.sources
