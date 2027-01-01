@@ -150,3 +150,11 @@ test('a build at the 600-part limit still draws in a few calls', async () => {
   assert.equal(b.solids.length, 600)
 })
 test('the example build passes every check', () => { const p = JSON.parse(readFileSync(new URL('../examples/mempool/parcel.json', import.meta.url))); assert.deepEqual(checkParcel(p, 'open', 26, []), []) })
+test('the README, terms and agent instructions tell builders the same rules', () => {
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+  for (const f of ['README.md', 'TERMS.md', 'AGENTS.md']) {
+    const s = read(f)
+    assert.match(s, /January 10, 2027/, `${f}: deadline`); assert.match(s, /AI agent[^.]* picks? the/, `${f}: who picks`); assert.match(s, /a person (at Orange City|there) confirms each pick/, `${f}: who confirms`); assert.match(s, /3 days/, `${f}: time to choose`); assert.match(s, /available/, `${f}: which parcels`)
+    assert.doesNotMatch(s, /first 21|21 favou?rites|\bgift|free parcel/i, `${f}: old plan`)
+  }
+})

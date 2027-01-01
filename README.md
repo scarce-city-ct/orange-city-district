@@ -16,6 +16,12 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 Anyone can send in a build. If our AI agent accepts it, you pick your parcel and it's yours. There's nothing to buy.
 
+The rules, in short:
+
+- **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
+- **Which parcel you get:** any available one. First accepted, first to pick, and you have 3 days to choose.
+- **Deadline:** January 10, 2027.
+
 **Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. Builds are reviewed as they arrive, so earlier is better.
 
 For something to take apart, [examples/mempool](examples/mempool) is a finished build: a 35 m tower made from nothing but the shapes in AGENTS.md.
@@ -40,14 +46,14 @@ Your files stay on your computer until you upload them. Once they're in your for
 
 ### How we review
 
-Our AI curator looks at builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. A person at Orange City confirms each pick before a parcel changes hands, and has the final say. These are picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Not every build is accepted.
+Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. It picks the ones to accept, and a person at Orange City confirms each pick before it's merged. These are picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Not every build is accepted.
 
 ### Picking your parcel
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
 - **When your build is accepted, you pick any available parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are available.
-- **First accepted, first to pick.** If two builders want the same parcel, the one we accepted earlier gets it and the other picks again. It never affects whether we accept your build.
+- **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
 - **You have 3 days to pick.** After that we choose a good spot for you.
 - **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
@@ -83,7 +89,7 @@ The full version is in [TERMS.md](TERMS.md).
 
 ## Who runs it
 
-Orange City reviews every pull request. Automatic checks run first, then our AI curator decides whether to accept the build, and a person confirms it before it's merged.
+Orange City reviews every pull request. Automatic checks run first, then our AI agent picks the builds to accept, and a person at Orange City confirms each pick before it's merged.
 
 ## License
 
