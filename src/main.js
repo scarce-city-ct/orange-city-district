@@ -316,7 +316,7 @@ function frame() {
 }
 let late = false
 function draw(t, dt) {
-  picture.near(bike.on ? bike.up > 6 ? 1 : .25 : .08)
+  picture.near(bike.on ? bike.up > 6 ? 1 : .25 : player.fixed && player.y > 6 ? 1 : .08)
   if (bike.on) bike.follow(t, dt, camera, (x, y, z) => !inside(x, y, z, .25, .3)); else { camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ') }
   const step = bike.on ? 12 : 4, sx = Math.round(player.x / step) * step, sz = Math.round(player.z / step) * step // Moves in steps, so shadow edges don't crawl.
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + sky.at.x * 90, sky.at.y * 90, sz + sky.at.z * 90); sky.dome.position.set(player.x, 0, player.z)

@@ -64,6 +64,8 @@ Five of the smallest parcels beside Central Park are pocket parks, looked after 
 
 It's always night here, and it has just rained. Puddles on the streets mirror the builds beside them on fast computers, and the sky and nearby lights on other devices. Parcels stay dry, unless a builder makes them shiny.
 
+The street lamps are ours. They stand in the public edge, never in a build area, in front of an entrance or on a drop pad.
+
 Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, use the **Bike** and **Up** buttons. The bike stops at the same walls you do, so there's nothing to add to your build for it.
 
 Eleven BlockFrogs are hiding in and around Central Park. Walk up to one and press **E** to say hi.
