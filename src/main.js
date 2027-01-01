@@ -5,7 +5,7 @@ import { EDGE, expandSides, LOT, openParcels, pack, PAD, parcelFrame, turnedParc
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
-import { makeSky, timeOf, TIMES } from './sky.js'
+import { makeSky, NIGHT } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
 import { BIKE, makeBike } from './bike.js'
@@ -41,19 +41,19 @@ const parcelAt = (x, z) => {
 }
 
 const canvas = $('world')
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
 // Never wider than 76 degrees across, so shapes near the edge of a wide screen don't stretch.
 function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 * Math.atan(Math.tan(38 * Math.PI / 180) / aspect) * 180 / Math.PI); camera.updateProjectionMatrix() }
 const picture = makePicture(renderer, scene, camera, query.get('quality'))
-// The sun, or the moon at night, and light with no direction. sky.js sets both for the time of day.
+// The moon, and light with no direction. sky.js sets both.
 const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight()
 const sharp = n => { if (sun.shadow.mapSize.x === n) return; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(n, n); renderer.shadowMap.needsUpdate = true }, SHARP = picture.level === 'high' ? 4096 : 2048
 sun.castShadow = true; sharp(SHARP); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
 Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 })
 scene.add(sun, sun.target, fill)
-const sky = makeSky(scene, renderer, { sun, fill })
+const sky = makeSky(scene, renderer, { sun, fill }); picture.look(NIGHT)
 
 // Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
 const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), dress(new THREE.MeshStandardMaterial({ color: '#69656c', roughness: .95 }), 'asphalt'))
@@ -91,7 +91,7 @@ function fade(dt) {
 const player = { x: 0, y: 0, z: 0 }
 const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
-const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
+const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140, turns = new Map()
 let sounds
 function stream() {
   // On the bike it also looks at where you will be shortly, and starts two builds at a time so nothing stutters.
@@ -100,9 +100,10 @@ function stream() {
   for (const { i, load, f, d } of near) {
     if (d < LOAD && !live.has(i)) {
       if (!fresh--) return
-      live.set(i, null)
-      load().then(p => {
-        const b = buildParcel(p, name => fileUrl(i, name))
+      const turn = {}; live.set(i, null); turns.set(i, turn)
+      load().then(async p => {
+        const b = buildParcel(p, name => fileUrl(i, name), picture.ready)
+        await picture.ready(b.root); if (turns.get(i) !== turn || live.get(i) !== null) return b.dispose() // Something else took its place meanwhile.
         b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
         scene.add(b.root)
         if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
@@ -151,7 +152,7 @@ function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on 
 // The frogs. One sits on a bench by the lake, and one on a lily pad.
 const places = hidden.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
 for (const f of places) if (f.pad) garden.pad(...f.at, f.pad)
-const pond = makeFrogs(scene, { frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('found'); el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
+const pond = makeFrogs(scene, { ready: picture.ready, frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('found'); el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
 live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids, interactions: pond.interactions, tick: pond.tick })
 if (pond.met.size) { $('found').hidden = false; $('found').textContent = pond.met.size === places.length ? `You found all ${places.length} BlockFrogs` : `BlockFrogs found: ${pond.met.size} of ${places.length}` }
 
@@ -268,18 +269,21 @@ if (Object.hasOwn(PLACES, placed) && !query.has('view') && !frames[wanted]) goTo
 addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
 $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
 
-// The time of day, from the menu or the address: ?time=morning, dusk or night.
-function setTime(name) { picture.look(sky.set(name)); $('time').value = name; shadeX = NaN }
-$('time').append(...Object.entries(TIMES).map(([k, T]) => new Option(T.label, k)))
-$('time').addEventListener('change', e => { setTime(e.target.value); canvas.focus() })
-
 let cover = $('cover'), frames20 = 0, since = 0, shaded = 0, shadeX = NaN, shadeZ = NaN
 if (query.has('shot')) { cover.remove(); cover = null }
-setTime(timeOf(query.get('time')))
 // Add #fps or ?fps to the address to see how fast the city runs on your device.
 const meter = query.has('fps') || location.hash === '#fps' ? $('fps') : null; if (meter) meter.hidden = false
 
+// One bad frame must not end the city, and a lost graphics card should say so instead of freezing.
+const stuck = () => { $('stuck').hidden = false; $('again').focus() }
+$('again').addEventListener('click', () => location.reload()); canvas.addEventListener('webglcontextlost', stuck)
+let warm = false, failed = 0
+picture.ready(scene).catch(e => console.error(e)).finally(() => { warm = true; clock.getDelta() })
 renderer.setAnimationLoop(() => {
+  if (!warm) return
+  try { frame(); failed = 0 } catch (e) { if (!failed++) console.error(e); if (failed === 60) stuck() }
+})
+function frame() {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
@@ -309,7 +313,7 @@ renderer.setAnimationLoop(() => {
   canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i) && !live.get(i).loading))
   if (cover && (canvas.dataset.ready === 'true' || t > 12)) { const c = cover; cover = null; c.style.opacity = 0; setTimeout(() => c.remove(), 500) }
   if (meter) { frames20++; if (t - since > .5) { meter.textContent = `${Math.round(frames20 / (t - since))} frames a second, ${picture.level} quality at ${Math.round(picture.scale * 100)}%`; since = t; frames20 = 0 } }
-})
+}
 let late = false
 function draw(t, dt) {
   picture.near(bike.on ? bike.up > 6 ? 1 : .25 : .08)
@@ -327,4 +331,4 @@ function draw(t, dt) {
   fade(dt)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, setTime } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond } }) // For previews and tests.

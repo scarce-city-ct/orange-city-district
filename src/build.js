@@ -33,7 +33,8 @@ function merge(list, material) {
 }
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
-export function buildParcel(p, fileUrl) {
+/** `ready` gets a model's materials built before it's shown. */
+export function buildParcel(p, fileUrl, ready = async () => {}) {
   const root = new THREE.Group(), named = new Map(), moving = [], solids = [], own = [], still = new Map(), lights = []
   let gone = false, waiting = 0, changed = true
   const add = (object, q) => {
@@ -79,11 +80,12 @@ export function buildParcel(p, fileUrl) {
     holder.scale.setScalar(q.scale ?? 1); holder.rotation.y = rad(q.turn ?? 0)
     add(holder, q)
     waiting++
-    loader.loadAsync(fileUrl(q.file)).finally(() => { waiting--; changed = true }).then(({ scene }) => {
+    loader.loadAsync(fileUrl(q.file)).then(async ({ scene }) => {
+      await ready(scene)
       if (gone) return dispose(scene)
       scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true })
       holder.add(scene)
-    }, error => console.error(`Parcel ${p.parcel}: could not load ${q.file}`, error))
+    }, error => console.error(`Parcel ${p.parcel}: could not load ${q.file}`, error)).finally(() => { waiting--; changed = true })
   }
   // The city has a few real lights and lends them to whichever of these are nearest.
   for (const q of p.lights ?? []) { const o = new THREE.Object3D(); o.position.set(...q.at); root.add(o); lights.push({ o, color: new THREE.Color(q.color), power: q.power, reach: q.reach }) }

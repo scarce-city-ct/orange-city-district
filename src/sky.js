@@ -1,28 +1,14 @@
-// The time of day: the sky, the light that goes with it, and the reflections it leaves on metal and water.
+// The night: the sky, the moonlight that goes with it, and the reflections they leave on metal and water.
 import * as THREE from 'three'
 
-// Colours in `sky` are mixed from the horizon up. `town` is light from the city caught in the air low down, and `at` is where the sun or moon stands.
+// Colours in `sky` are mixed from the horizon up. `town` is light from the city caught in the air low down, and `at` is where the moon stands.
 // `fill` is light with no direction, `air` is how strongly surfaces reflect the sky, and `fog` is where haze starts and where it hides everything.
-// `exposure` is brightness, then the same for the low level, whose simpler colour step crushes the dark. `bloom` is strength, spread and how bright a thing must be to glow.
-export const TIMES = {
-  morning: {
-    label: 'Morning', at: [.66, .5, .56],
-    sky: { haze: '#d3a08a', mid: '#8c86b4', high: '#39539b', glow: '#ffd49a', cloud: [.62, .5, .6], town: [0, 0, 0], cover: .75, rim: 1, halo: .22, disc: 3, tight: 900, stars: 0, floor: '#4c5540' },
-    beam: ['#ffd09a', 3.4], fill: ['#cfd3f0', '#7d6a48', 1.1], air: .95, fog: [90, 520], exposure: [1, 1], bloom: [.2, .5, 1.3],
-  },
-  dusk: {
-    label: 'Dusk', at: [-.84, .2, .5],
-    sky: { haze: '#8a4a3c', mid: '#443a6e', high: '#111a42', glow: '#ff8c42', cloud: [.05, .035, .085], town: [.07, .022, .008], cover: .85, rim: .55, halo: .3, disc: 5, tight: 1400, stars: .3, floor: '#211f20' },
-    beam: ['#ff9455', 2.1], fill: ['#8189c4', '#4a3b3a', .42], air: .5, fog: [60, 400], exposure: [1.12, 1.3], bloom: [.24, .55, 1.05],
-  },
-  night: {
-    label: 'Night', at: [.55, .62, .56],
-    sky: { haze: '#181a30', mid: '#10132a', high: '#05070f', glow: '#b9ccff', cloud: [.012, .012, .024], town: [.03, .012, .013], cover: .9, rim: .07, halo: .02, disc: 1.6, tight: 9000, stars: .8, floor: '#0b0c12' },
-    beam: ['#a3b3ea', .5], fill: ['#7c86b8', '#3d3236', .27], air: .25, fog: [45, 340], exposure: [1.62, 2.9], bloom: [.2, .55, .9],
-  },
+// `bloom` is strength, spread and how bright a thing must be to glow.
+export const NIGHT = {
+  at: [.55, .62, .56],
+  sky: { haze: '#181a30', mid: '#10132a', high: '#05070f', glow: '#b9ccff', cloud: [.012, .012, .024], town: [.03, .012, .013], cover: .9, rim: .07, halo: .02, disc: 1.6, tight: 9000, stars: .8, floor: '#0b0c12' },
+  beam: ['#a3b3ea', .5], fill: ['#7c86b8', '#3d3236', .27], air: .25, fog: [45, 340], exposure: 1.62, bloom: [.2, .55, .9],
 }
-/** The time asked for in the address, or morning. */
-export const timeOf = name => Object.hasOwn(TIMES, name ?? '') ? name : 'morning'
 
 export function makeSky(scene, renderer, { sun, fill }) {
   const u = Object.fromEntries(['haze', 'mid', 'high', 'glow'].map(k => [k, { value: new THREE.Color() }]))
@@ -46,27 +32,17 @@ export function makeSky(scene, renderer, { sun, fill }) {
         #include <colorspace_fragment>
       }`,
   }))
-  dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome)
-  scene.background = new THREE.Color(); scene.fog = new THREE.Fog('#000', 1, 2)
-  const only = new THREE.Scene(), make = new THREE.PMREMGenerator(renderer), floor = new THREE.Mesh(new THREE.CircleGeometry(600, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()), mirrors = new Map()
-  floor.position.y = -20; only.add(floor)
-  const at = new THREE.Vector3()
-  return {
-    dome,
-    /** Points at the sun or moon. */
-    at,
-    set(name) {
-      const T = TIMES[name], S = T.sky
-      at.set(...T.at).normalize(); u.sun.value.copy(at); u.cloud.value.set(...S.cloud); u.town.value.set(...S.town)
-      for (const k of ['haze', 'mid', 'high', 'glow']) u[k].value.set(S[k])
-      for (const k of ['cover', 'rim', 'halo', 'disc', 'tight', 'stars']) u[k].value = S[k]
-      // What shiny things reflect is worked out once for each time of day, the first time it's shown.
-      if (!mirrors.has(name)) { const back = dome.position.clone(); dome.position.set(0, 0, 0); floor.material.color.set(S.floor); only.add(dome); mirrors.set(name, make.fromScene(only, .02, .1, 1000).texture); scene.add(dome); dome.position.copy(back) }
-      scene.environment = mirrors.get(name); scene.environmentIntensity = T.air
-      // Haze takes the colour the sky has at the horizon, so there's no line between them.
-      scene.fog.color.set(S.haze); scene.fog.color.r += S.town[0]; scene.fog.color.g += S.town[1]; scene.fog.color.b += S.town[2]; scene.background.copy(scene.fog.color); [scene.fog.near, scene.fog.far] = T.fog
-      sun.color.set(T.beam[0]); sun.intensity = T.beam[1]; fill.color.set(T.fill[0]); fill.groundColor.set(T.fill[1]); fill.intensity = T.fill[2]
-      return T
-    },
-  }
+  dome.frustumCulled = false; dome.renderOrder = -1
+  const T = NIGHT, S = T.sky, at = new THREE.Vector3(...T.at).normalize()
+  u.sun.value.copy(at); u.cloud.value.set(...S.cloud); u.town.value.set(...S.town)
+  for (const k of ['haze', 'mid', 'high', 'glow']) u[k].value.set(S[k])
+  for (const k of ['cover', 'rim', 'halo', 'disc', 'tight', 'stars']) u[k].value = S[k]
+  // What shiny things reflect: this sky, over dark ground.
+  const only = new THREE.Scene(), make = new THREE.PMREMGenerator(renderer), floor = new THREE.Mesh(new THREE.CircleGeometry(600, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: S.floor }))
+  floor.position.y = -20; only.add(dome, floor)
+  scene.environment = make.fromScene(only, .02, .1, 1000).texture; scene.environmentIntensity = T.air; scene.add(dome)
+  // Haze takes the colour the sky has at the horizon, so there's no line between them.
+  const far = new THREE.Color(S.haze); far.r += S.town[0]; far.g += S.town[1]; far.b += S.town[2]; scene.background = far; scene.fog = new THREE.Fog(far, ...T.fog)
+  sun.color.set(T.beam[0]); sun.intensity = T.beam[1]; fill.color.set(T.fill[0]); fill.groundColor.set(T.fill[1]); fill.intensity = T.fill[2]
+  return { dome, /** Points at the moon. */ at }
 }
