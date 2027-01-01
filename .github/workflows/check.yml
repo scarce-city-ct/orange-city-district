@@ -1,9 +1,9 @@
 name: Check
-# pull_request_target runs THIS file and OUR checker from main, never the contributor's copies.
-# The contributor's files are downloaded as data. Do not add npm install, npm run or any secret here
-# for files in ./pr: that would let a pull request run code with this repo's permissions.
+# GitHub blocks pull_request_target in public repos, so this uses pull_request: a read-only token and no secrets.
+# The checker comes from main and the contributor's files are downloaded as data. A pull request that edits
+# this file could fake a pass, so never accept one that changes anything outside its own folder in open/.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
@@ -15,12 +15,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   parcel:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
