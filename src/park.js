@@ -85,7 +85,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
       { vec2 p = vAt.xz; float d = length(vAt - cameraPosition);
         p += (texture2D(uWave, p * .0111 + uFlow * .0017).xy - .5) * 9. + (texture2D(uWave, p.yx * .031 - uFlow * .003).xy - .5) * 3.;
         vec2 a = (texture2D(uWave, mat2(.8, .6, -.6, .8) * p * .117 + uFlow * vec2(.018, .011)).xy - .5) * (1. - .75 * smoothstep(15., 90., d)) + (texture2D(uWave, mat2(.39, -.92, .92, .39) * p * .283 - uFlow * vec2(.021, .015)).xy - .5) * (1. - smoothstep(6., 42., d)) + (texture2D(uWave, mat2(.97, -.24, .24, .97) * p * .037 + uFlow * .004).xy - .5) * .8;
-        a *= mix(.3, .06, smoothstep(2., 75., d)); normal = normalize(mat3(viewMatrix) * vec3(a.x, 1., a.y)); }`) }
+        a *= mix(.3, .06, smoothstep(2., 75., d)); normal = normalize(mat3(viewMatrix) * vec3(a.x, 1., a.y)); }`).replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(2.5));\n#include <opaque_fragment>') } // A lamp's glint on the water stays a glint, and doesn't flood the glow.
   add(blob(0, .06), surf)
   const { barkMat, heartMat, leafMat, wind } = foliage()
   const parts = { rock: [], pad: [], bloom: [], tuft: [], petalA: [], petalB: [], bench: [], lamp: [], globe: [], oak: [], poplar: [], citrus: [], hedge: [] }
@@ -103,6 +103,9 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   const lit = Math.min(21, [...built.keys()].filter(i => !district.park.includes(i)).length)
   const fruit = new THREE.SphereGeometry(.42, 18, 12), on = new THREE.MeshStandardMaterial({ color: '#ff8a1c', emissive: '#ff6a00', emissiveIntensity: 1.9, roughness: .5 }), off = new THREE.MeshStandardMaterial({ color: '#d9822b', roughness: .55 })
   for (let i = 0; i < 21; i++) { const a = i * 2.39996, r = 5.05 - (i % 3) * .5, o = new THREE.Mesh(fruit, i < lit ? on : off); o.position.set(LAKE.x + Math.cos(a) * r, 6.1 + (i / 20) * 4.6 - (i % 3) * .3, LAKE.z + Math.sin(a) * r * .96); o.castShadow = true; scene.add(o) }
+
+  // Four lanterns at its foot, so the tree is the brightest thing in the park.
+  for (const a of [.6, 2.54, 3.74, 5.68]) { const o = { x: LAKE.x + Math.cos(a) * 7.3, z: LAKE.z + Math.sin(a) * 7.3 }; put(parts.globe, o.x, o.z, { y: .78, s: .8 }); Object.assign(parts.globe.at(-1), { power: 95, reach: 17, ground: .47 }) }
 
   const onIsland = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < ISLAND - 1
   // Two arched bridges, north and south.
