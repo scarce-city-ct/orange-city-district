@@ -283,7 +283,7 @@ function frame() {
   if (t - streamed > (bike.on ? .2 : .4)) { streamed = t; stream(); posts.near(player.x, player.z); lend(); label() }
   const on = (...k) => k.some(c => keys.has(c))
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + touch.forward, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.side
-  const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') || touch.run ? 11 : 4.5) * dt / n
+  const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5 + 6.5 * touch.run) * dt / n
   if (bike.on && !leaving) {
     bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
   } else if (!player.fixed && !leaving) {
