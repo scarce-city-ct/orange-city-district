@@ -58,11 +58,13 @@ You design first and pick your parcel later. Don't put a parcel number in a new 
 - **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
-The other 2,878 parcels are 16 m wide, too small for this brief. We haven't decided how to use them.
+The other 2,878 parcels are 16 m wide, too small for this brief. Five of them beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the rest.
 
 ## Getting around
 
 Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, use the **Bike** and **Up** buttons. The bike stops at the same walls you do, so there's nothing to add to your build for it.
+
+Eleven BlockFrogs are hiding in and around Central Park. Walk up to one and press **E** to say hi.
 
 ## Change your build later
 

@@ -9,16 +9,20 @@ import { makeSky, SUN } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
 import { BIKE, makeBike } from './bike.js'
+import { makeFrogs } from './frogs.js'
+import { frogs as hidden } from '../frogs/frogs.json'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
 const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
 const urls = import.meta.glob(['../parcels/*/*.{glb,mp3}', '../open/*/*.{glb,mp3}'], { query: '?url', import: 'default', eager: true })
 const built = new Map(Object.entries(designs).map(([f, load]) => [Number(f.split('/').at(-2)), load]))
+const frogUrls = Object.fromEntries(Object.entries(import.meta.glob('../frogs/*.glb', { query: '?url', import: 'default', eager: true })).map(([f, u]) => [parseInt(f.split('/').at(-1)), u]))
 const query = new URLSearchParams(location.search)
 const { squares, width, height } = pack(expandSides(district))
 const park = new Set(district.park), canPick = new Set(openParcels(squares, district.park)), turned = new Set(turnedParcels(squares, district.park))
 // An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
 const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
+const pocket = new Map((district.pockets ?? []).map(([i, , name]) => [i, name]))
 const open = district.gates.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = open.find(i => !turned.has(i) && facesPark(i)) ?? open.find(facesPark) ?? open[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 // `trial` is a build someone is testing in this browser. Its files never leave their computer.
@@ -59,7 +63,7 @@ const flat = (count, color, y, kind) => {
 }
 const lots = flat(frames.length, '#ffffff', .012, 'gravel'), pads = flat(frames.length, '#c9702a', .008, 'tile'), mat = new THREE.Matrix4()
 frames.forEach((f, i) => {
-  const lawn = park.has(i), w = lawn ? 0 : f.build, pad = lawn ? 0 : PAD * .8
+  const lawn = park.has(i) || pocket.has(i), w = lawn ? 0 : f.build, pad = lawn ? 0 : PAD * .8
   lots.setMatrixAt(i, mat.makeScale(w, 1, w).setPosition(f.cx, 0, f.cz))
   lots.setColorAt(i, new THREE.Color(canPick.has(i) ? '#9c8069' : '#857b75'))
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
@@ -134,17 +138,24 @@ const inside = (x, y, z, r, tall) => { const keep = [player.x, player.z]; player
 const bike = makeBike(scene, { player, floor, hits: (x, y, z) => inside(x, y, z, BIKE.radius, BIKE.tall) || x < -60 || z < -60 || x > width * LOT + 60 || z > height * LOT + 60 })
 function ride() {
   if (leaving || garden.blocked(player.x, player.z) && bike.on) return bike.on && tell('There’s water below. Ride to the shore to get off.')
-  if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
+  pond.talk.close(); if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
   signs()
 }
 const tell = words => { $('said').textContent = words; $('said').hidden = false; saidUntil = clock.elapsedTime + 4 }
 const coarse = matchMedia('(pointer: coarse)').matches, HINT = { walk: 'W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike', ride: 'W S to speed up and slow down, A D to steer, hold Space to rise, F to get off' }
 function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on ? 'Get off' : 'Bike'; $('rise').hidden = !(bike.on && coarse); $('keys').textContent = coarse ? bike.on ? 'Left side to ride, right side to look' : 'Left side to walk, right side to look' : bike.on ? HINT.ride : HINT.walk }
 
+// The frogs. One sits on a bench by the lake, and one on a lily pad.
+const places = hidden.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
+for (const f of places) if (f.pad) garden.pad(...f.at, f.pad)
+const pond = makeFrogs(scene, { frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('found'); el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
+live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids, interactions: pond.interactions, tick: pond.tick })
+if (pond.met.size) { $('found').hidden = false; $('found').textContent = pond.met.size === places.length ? `You found all ${places.length} BlockFrogs` : `BlockFrogs found: ${pond.met.size} of ${places.length}` }
+
 let streamed = -1
 const clock = new THREE.Clock(), keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) pond.talk.with !== null ? pond.talk.close() : use(); if (pond.talk.with !== null && /^Digit[1-3]$/.test(e.code)) pond.talk.ask(['block', 'mint', 'others'][e.code.at(-1) - 1]); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus(); listen()
@@ -154,6 +165,7 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => {
   if (touch.move?.id === e.pointerId) { touch.x = THREE.MathUtils.clamp((e.clientX - touch.move.x) / 50, -1, 1); touch.y = THREE.MathUtils.clamp((e.clientY - touch.move.y) / 50, -1, 1) }
   if (touch.look?.id !== e.pointerId) return
+  watching = false
   player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = THREE.MathUtils.clamp(player.pitch + (e.clientY - touch.look.y) * .004, -1.4, 1.4)
   touch.look.x = e.clientX; touch.look.y = e.clientY
 })
@@ -176,7 +188,7 @@ function listen() {
   for (const b of live.values()) if (b) sounds.add(b)
 }
 
-let target, saidUntil = 0, leaving
+let target, saidUntil = 0, leaving, watching = true // While you talk to a frog the view stays on it, until you look away yourself.
 // Every way out of the city says where it goes first, and opens beside it.
 function offer(p) {
   leaving = p; $('leave').hidden = !p
@@ -184,13 +196,14 @@ function offer(p) {
   $('leave-where').textContent = `Leave for ${p.name}?`; $('leave-host').textContent = `Opens ${new URL(p.url).host} in a new tab`; $('leave-go').href = p.url; $('leave-go').focus()
 }
 $('leave-stay').addEventListener('click', () => offer()); $('leave-go').addEventListener('click', () => setTimeout(offer))
-addEventListener('keydown', e => { if (e.code === 'Escape' && leaving) offer() })
+addEventListener('keydown', e => { if (e.code === 'Escape') leaving ? offer() : pond.talk.close() })
 function look() {
   target = undefined; let best = Infinity
   if (!bike.on) for (const b of live.values()) for (const q of b?.interactions ?? []) {
     const d = Math.hypot((player.x - b.f.cx) * b.f.dir - q.at[0], player.y + 1 - q.at[1], (player.z - b.f.cz) * b.f.dir - q.at[2])
     if (d < q.reach + 1 && d < best) { best = d; target = { b, q } }
   }
+  if (pond.talk.with !== null) target = undefined
   $('prompt').hidden = !target || !!leaving; if (target) $('prompt').textContent = `E  ${target.q.prompt}`
   $('use').hidden = !(target && matchMedia('(pointer: coarse)').matches)
 }
@@ -199,6 +212,7 @@ function use() {
   const { b, q } = target
   if (q.action === 'portal') { const p = portals[q.target]; if (p?.parcel === b.index) { keys.clear(); offer(p) } return }
   if (q.action === 'say') { $('said').textContent = q.text; $('said').hidden = false; saidUntil = clock.elapsedTime + 6 }
+  else if (q.action === 'talk') { $('said').hidden = true; q.talk() }
   else if (q.action === 'sound') { const a = b.audio?.get(q.target); if (a) a.isPlaying ? a.pause() : a.play() }
   else b.use(q)
 }
@@ -209,8 +223,8 @@ function label() {
   if (i === where && (!built.has(i) || live.get(i)?.told)) return
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
-  $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : canPick.has(i) ? 'Available. Yours to pick if our AI agent accepts your build' : 'Not available yet'
+  $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : pocket.get(i) ?? `Parcel ${i}`
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : pocket.has(i) ? 'A pocket park. Public space' : canPick.has(i) ? 'Available. Yours to pick if our AI agent accepts your build' : 'Not available yet'
   $('about').textContent = p?.about ?? ''
 }
 
@@ -274,6 +288,12 @@ renderer.setAnimationLoop(() => {
     player.fall -= 14 * dt; player.y += player.fall * dt
     if (player.y <= g || (player.fall <= 0 && player.y - g < STEP * .6 && player.fall > -3)) { player.y = g; player.fall = 0 }
   }
+  const to = pond.facing
+  if (!to) watching = true
+  else if (watching && !bike.on) {
+    const far = Math.hypot(to.x - player.x, to.z - player.z), yaw = Math.atan2(player.x - to.x, player.z - to.z), pitch = Math.max(-1.2, Math.atan2(to.y - player.y - 1.68, far) - camera.fov * Math.PI / 180 * .27), k = 1 - Math.exp(-dt * 5)
+    player.yaw += Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)) * k; player.pitch += (pitch - player.pitch) * k
+  }
   draw(t, dt)
   look(); if (t > saidUntil) $('said').hidden = true
   canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i) && !live.get(i).loading))
@@ -297,4 +317,4 @@ function draw(t, dt) {
   fade(dt)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond } }) // For previews and tests.
