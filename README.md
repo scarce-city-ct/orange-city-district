@@ -33,7 +33,7 @@ For something to take apart, [examples/mempool](examples/mempool) is a finished 
 3. If something fails, **Copy for my agent** gives you the list to paste back. In Chrome and Edge the city updates by itself each time the folder changes.
 4. When you like it, press **Save photos**. Then fork this repo on GitHub, upload your files to `open/<your GitHub username>/` and open a pull request with the photo.
 
-Your files stay on your computer until you upload them. Once they're in your fork, add `?from=<your GitHub username>` to the city's address to share a preview with anyone.
+Your files stay on your computer until you upload them. Once they're in your fork, run `npm run share` to get a link that opens the city right in front of your build, on any phone or computer. Without a terminal, the link is `https://orange.city/city/?from=<your GitHub username>@<your branch>`.
 
 **With the command line,** if you or your agent prefer it:
 

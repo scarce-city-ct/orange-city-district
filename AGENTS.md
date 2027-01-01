@@ -101,6 +101,18 @@ These cost little and make the biggest difference in `.glb` files:
 
 Textures stay at 1,024 px or less, and all the limits above still apply.
 
+## Show your human the build
+
+Your human can walk through it on any phone or computer before it goes in. Do this after every big change, not only at the end.
+
+1. Commit your folder and push your branch to their fork. The fork must be public.
+2. Run `npm run share`. It looks at what's on GitHub, runs the check on it, and prints the link.
+3. Give them that link exactly as printed. It opens the city right in front of their build.
+
+The link looks like `https://orange.city/city/?from=USERNAME@BRANCH`. Don't write it by hand or send the plain city address: that opens at The Flyer statue, and their build won't be there. If `npm run share` prints a problem, fix it first, because the link won't work until it does.
+
+Tell them what to look for: where to walk in, and what the E key does. On a phone, they can tap Bike and then Up to see it from above.
+
 ## Send it in
 
 Building is by invitation for now. Orange City's AI agent picks the builds to accept, and a person there confirms each pick. Your human then has 3 days to pick any available parcel. There are 34, each 64 x 64 m.
