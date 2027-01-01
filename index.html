@@ -7,7 +7,7 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#17131c;color:#f6efe6;font:15px/1.45 system-ui,sans-serif}
   canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
-  .hud{position:fixed;left:16px;top:16px;max-width:min(340px,calc(100vw - 32px));pointer-events:none;text-shadow:0 1px 3px #000}
+  .hud{position:fixed;left:180px;top:24px;max-width:min(340px,calc(100vw - 196px));pointer-events:none;text-shadow:0 1px 3px #000}
   .hud h1{font-size:18px;margin:0 0 2px;font-weight:650}
   .hud p{margin:0;color:#d9cdbf}
   #prompt,#said{position:fixed;left:50%;transform:translateX(-50%);background:#17131ce6;border:1px solid #ff9a3c;border-radius:8px;padding:8px 14px;max-width:calc(100vw - 64px)}
@@ -48,8 +48,23 @@
   #drop{position:fixed;inset:12px;border:3px dashed #ff9a3c;border-radius:14px;background:#17131cb3;display:grid;place-items:center;font-size:24px;font-weight:650;pointer-events:none}
   #notice{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#ff9a3c;color:#1d1206;font-weight:600;border-radius:7px;padding:6px 14px;max-width:calc(100vw - 64px);text-align:center}
   @media (min-width:701px){#notice{bottom:52px}}
-  @media (max-width:700px){#keys{display:none} .hud{top:68px} #tools{left:16px;justify-content:flex-end;gap:6px;flex-wrap:wrap} #go{max-width:96px} #go,#test{padding:9px 11px}} #test{white-space:nowrap}
-  #cover{position:fixed;inset:0;display:grid;place-items:center;background:#f7931a;color:#000;font-size:22px;font-weight:700;transition:opacity .45s;pointer-events:none}
+  @media (max-width:700px){#keys{display:none} .hud{top:72px;left:118px;max-width:calc(100vw - 134px)} #tools{left:16px;justify-content:flex-end;gap:6px;flex-wrap:wrap} #go{max-width:96px} #go,#test{padding:9px 11px}} #test{white-space:nowrap}
+  /* Archivo, cut down to the letters of "Entering Orange City". Copyright The Archivo Project Authors, SIL Open Font License 1.1. */
+  @font-face{font-family:Arrive;font-weight:640;src:url(data:font/woff2;base64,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) format('woff2')}
+  #cover{--u:max(1.45vw,1.7vh,13px);position:fixed;inset:0;z-index:20;overflow:hidden;background:#090a1c;display:grid;place-items:center}
+  #chart{position:absolute;left:calc(50% - 52.9*var(--u));top:calc(50% - 39.2*var(--u));width:calc(99*var(--u));height:calc(98*var(--u));transform-origin:var(--x,53.4%) var(--y,40%);will-change:transform}
+  #chart>*{position:absolute;inset:0;width:100%;height:100%} #chart canvas{opacity:0;animation:lit .9s ease-out calc(.25s + var(--i)*.34s) forwards,glow 4.2s ease-in-out calc(2.8s + var(--i)*.34s) infinite}
+  @keyframes lit{to{opacity:1}} @keyframes glow{0%,100%{opacity:1}35%{opacity:.74}}
+  #cover::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 30% at 50% 50%,#090a1cd9,#090a1c8c 55%,#090a1c00),radial-gradient(ellipse at 50% 50%,#090a1c00 45%,#090a1cb3)}
+  #cover p{position:relative;z-index:1;margin:0;padding:0 24px;text-align:center;font:640 clamp(30px,4.4vw,64px)/1.05 Arrive,system-ui,sans-serif;letter-spacing:-.028em;color:#fff6e9;text-wrap:balance}
+  #cover.off{opacity:0;transition:opacity .75s ease-in .1s;pointer-events:none} #cover.off #chart{transform:scale(3.4);transition:transform .9s cubic-bezier(.55,0,.85,.4)} #cover.off p{opacity:0;transition:opacity .25s}
+  #stuck,#notice{z-index:21}
+  @media (prefers-reduced-motion:reduce){#chart canvas{animation:none;opacity:1} #cover.off #chart{transform:none}}
+  #radar{position:fixed;left:16px;top:16px;width:148px;height:148px;border-radius:50%;border:2px solid #ff9a3c;box-sizing:border-box;background:#0c0e24;box-shadow:0 2px 14px #0009;pointer-events:none}
+  @media (max-width:700px){#radar{top:68px;width:92px;height:92px}}
+  #meter{position:fixed;left:50%;top:60%;width:min(240px,60vw);height:14px;transform:translateX(-50%);border-radius:7px;background:#17131ce6;box-shadow:0 0 0 1px #ffffff40;overflow:hidden;pointer-events:none}
+  #meter i{position:absolute;top:0;bottom:0;left:calc(var(--from)*100%);width:calc(var(--wide)*100%);background:#3ddc84} #meter.open i{display:none} #meter b{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--now));background:#ffb765;mix-blend-mode:normal;opacity:.92} #meter i{z-index:1;opacity:.85}
+  #ride kbd{display:inline-block;min-width:22px;margin-left:9px;padding:0 2px;border-radius:5px;background:#f6efe6;color:#17131c;font:700 13px/22px system-ui,sans-serif;text-align:center} @media (pointer:coarse){#ride kbd{display:none}}
   #fps{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:6px 12px;font-size:13px;white-space:nowrap}
   #stuck{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 64px));box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:10px;padding:20px} #stuck p{margin:0 0 16px} #stuck button{font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;background:#ff9a3c;color:#1d1206;cursor:pointer}
   [hidden]{display:none!important}
@@ -57,8 +72,9 @@
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="A walkable view of the district"></canvas>
-<div id="cover" role="status">Entering Orange City</div>
+<!--cover-->
 <div id="fps" hidden></div>
+<canvas id="radar" role="img" aria-label="Radar. Up is the way you are facing"></canvas>
 <div class="hud"><h1 id="name"></h1><p id="by"></p><p id="about"></p></div>
 <div id="said" role="status" hidden></div><div id="prompt" hidden></div>
 <div id="found" role="status" hidden></div>
@@ -69,7 +85,8 @@
 <button id="going" hidden>Running. Tap to stop</button>
 <div id="how">Left thumb to move, right thumb to look</div>
 <button id="use" hidden>Use</button>
-<button id="ride">Bike</button><button id="rise" hidden>Up</button>
+<div id="meter" aria-hidden="true" hidden><i></i><b></b></div>
+<button id="ride" aria-keyshortcuts="F"><span id="ride-word">Bike</span><kbd aria-hidden="true">F</kbd></button><button id="rise" hidden>Up</button>
 <div id="tools">
   <a id="home" href="../" hidden>Orange.City</a>
   <select id="go" aria-label="Go to a place">
