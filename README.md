@@ -1,6 +1,6 @@
 # Orange City district
 
-A walkable city on one Bitcoin block, built by the people who own its parcels.
+A walkable city on a Bitcoin block, built by the people who own its parcels.
 
 In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a square in a shared city, 16 to 112 m wide. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
@@ -14,9 +14,11 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 ## Build it, own it
 
-Anyone can send in a build. If we accept it, you pick your parcel and it's yours. There's nothing to buy.
+Anyone can send in a build. If our AI agent accepts it, you pick your parcel and it's yours. There's nothing to buy.
 
-**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. We review builds as they arrive, so earlier is better.
+**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. Builds are reviewed as they arrive, so earlier is better.
+
+For something to take apart, [examples/mempool](examples/mempool) is a finished build: a 35 m tower made from nothing but the shapes in AGENTS.md.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
@@ -38,19 +40,23 @@ Your files stay on your computer until you upload them. Once they're in your for
 
 ### How we review
 
-We review builds as they arrive. We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. We don't accept every build.
+Our AI curator looks at builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. A person at Orange City confirms each pick before a parcel changes hands, and has the final say. These are picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Not every build is accepted.
 
 ### Picking your parcel
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **When we accept your build, you pick any free parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are free.
+- **When your build is accepted, you pick any available parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are available.
 - **First accepted, first to pick.** If two builders want the same parcel, the one we accepted earlier gets it and the other picks again. It never affects whether we accept your build.
 - **You have 3 days to pick.** After that we choose a good spot for you.
 - **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
 The other 2,878 parcels are 16 m wide, too small for this brief. We haven't decided how to use them.
+
+## Getting around
+
+Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, use the **Bike** and **Up** buttons. The bike stops at the same walls you do, so there's nothing to add to your build for it.
 
 ## Change your build later
 
@@ -77,7 +83,7 @@ The full version is in [TERMS.md](TERMS.md).
 
 ## Who runs it
 
-Orange City reviews every pull request. Automatic checks and a review agent look first, and a person decides on every first build.
+Orange City reviews every pull request. Automatic checks run first, then our AI curator decides whether to accept the build, and a person confirms it before it's merged.
 
 ## License
 

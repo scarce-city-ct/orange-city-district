@@ -13,7 +13,9 @@
   #prompt,#said{position:fixed;left:50%;transform:translateX(-50%);background:#17131ce6;border:1px solid #ff9a3c;border-radius:8px;padding:8px 14px;max-width:calc(100vw - 64px)}
   #prompt{bottom:96px} #said{bottom:148px;border-color:#6d6172}
   #keys{position:fixed;left:16px;bottom:16px;color:#d9cdbf;font-size:13px;text-shadow:0 1px 3px #000}
-  #use{position:fixed;right:20px;bottom:28px;width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
+  #use{position:fixed;right:20px;bottom:104px;width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
+  #ride,#rise{position:fixed;right:20px;bottom:28px;min-width:64px;height:64px;padding:0 16px;border-radius:32px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;font:inherit;font-weight:600;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  #rise{bottom:104px} #ride:focus-visible{outline:2px solid #fff;outline-offset:2px}
   #leave{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 64px));background:#17131cf5;border:1px solid #ff9a3c;border-radius:10px;padding:20px}
   #leave h2{margin:0 0 4px;font-size:18px} #leave p{margin:0 0 16px;color:#d9cdbf}
   #leave a,#leave button{display:inline-block;font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;margin-right:8px;text-decoration:none;cursor:pointer}
@@ -43,9 +45,10 @@
 <div id="fps" hidden></div>
 <div class="hud"><h1 id="name"></h1><p id="by"></p><p id="about"></p></div>
 <div id="said" role="status" hidden></div><div id="prompt" hidden></div>
-<div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use</div>
+<div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike</div>
 <div id="leave" role="dialog" aria-labelledby="leave-where" hidden><h2 id="leave-where"></h2><p id="leave-host"></p><a id="leave-go" target="_blank" rel="noopener noreferrer">Go</a><button id="leave-stay">Stay here</button></div>
 <button id="use" hidden>Use</button>
+<button id="ride">Bike</button><button id="rise" hidden>Up</button>
 <div id="tools">
   <a id="home" href="../" hidden>Orange.City</a>
   <select id="go" aria-label="Go to a place">

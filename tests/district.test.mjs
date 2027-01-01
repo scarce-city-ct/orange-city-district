@@ -149,3 +149,4 @@ test('a build at the 600-part limit still draws in a few calls', async () => {
   assert.ok(meshes.length <= SURFACES.length + 4, `${meshes.length} meshes`)
   assert.equal(b.solids.length, 600)
 })
+test('the example build passes every check', () => { const p = JSON.parse(readFileSync(new URL('../examples/mempool/parcel.json', import.meta.url))); assert.deepEqual(checkParcel(p, 'open', 26, []), []) })

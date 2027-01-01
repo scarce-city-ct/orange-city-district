@@ -8,6 +8,7 @@ import { makeTester } from './tester.js'
 import { makeSky, SUN } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
+import { BIKE, makeBike } from './bike.js'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
 const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
@@ -18,7 +19,7 @@ const { squares, width, height } = pack(expandSides(district))
 const park = new Set(district.park), canPick = new Set(openParcels(squares, district.park)), turned = new Set(turnedParcels(squares, district.park))
 // An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
 const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
-const free = district.gates.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = free.find(i => !turned.has(i) && facesPark(i)) ?? free.find(facesPark) ?? free[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const open = district.gates.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = open.find(i => !turned.has(i) && facesPark(i)) ?? open.find(facesPark) ?? open[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 // `trial` is a build someone is testing in this browser. Its files never leave their computer.
 let trial
@@ -86,11 +87,12 @@ const garden = makePark(scene, { district, squares, frames, width, height, built
 const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
 let sounds
 function stream() {
-  for (const [i, load] of built) {
-    const f = frames[i]
-    if (!f) continue
-    const d = Math.max(0, Math.hypot(player.x - f.cx, player.z - f.cz) - f.size / 2)
+  // On the bike it also looks at where you will be shortly, and starts two builds at a time so nothing stutters.
+  const go = bike.ahead, far = (f, x, z) => Math.max(0, Math.hypot(x - f.cx, z - f.cz) - f.size / 2), near = [...built].filter(([i]) => frames[i]).map(([i, load]) => ({ i, load, f: frames[i], d: Math.min(far(frames[i], player.x, player.z), far(frames[i], player.x + go.x, player.z + go.z)) })).sort((a, b) => a.d - b.d)
+  let fresh = bike.on ? 2 : Infinity
+  for (const { i, load, f, d } of near) {
     if (d < LOAD && !live.has(i)) {
+      if (!fresh--) return
       live.set(i, null)
       load().then(p => {
         const b = buildParcel(p, name => fileUrl(i, name))
@@ -113,7 +115,7 @@ if (query.has('view')) { const [x, y, z, yaw, pitch] = query.get('view').split('
 
 function goTo(name) {
   const [x, z, yaw, pitch] = PLACES[name]
-  Object.assign(player, { x, y: garden.floor(x, z), z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fall: 0, fixed: false }); streamed = -1
+  bike.stop(); Object.assign(player, { x, y: garden.floor(x, z), z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fall: 0, fixed: false }); streamed = -1
 }
 
 function near(fn) {
@@ -125,14 +127,28 @@ const blocked = (x, z) => { const px = player.x, pz = player.z; player.x = x; pl
   player.x = px; player.z = pz; return hit || garden.blocked(x, z) }
 const floor = () => { let y = garden.floor(player.x, player.z); near((s, lx, lz) => { const t = s.at[1] + s.half[1]; if (Math.abs(lx - s.at[0]) < s.half[0] + R * .6 && Math.abs(lz - s.at[2]) < s.half[2] + R * .6 && t <= player.y + STEP + .01) y = Math.max(y, t) }); return y }
 
+// The bike is wider than you are, and only the lake's edge, not its water, gets in its way. Over the water it hovers.
+const inside = (x, y, z, r, tall) => { const keep = [player.x, player.z]; player.x = x; player.z = z
+  const hit = near((s, lx, lz) => Math.abs(lx - s.at[0]) < s.half[0] + r && Math.abs(lz - s.at[2]) < s.half[2] + r && s.at[1] + s.half[1] > y + (r > .5 ? STEP : 0) && s.at[1] - s.half[1] < y + tall)
+  ;[player.x, player.z] = keep; return hit }
+const bike = makeBike(scene, { player, floor, hits: (x, y, z) => inside(x, y, z, BIKE.radius, BIKE.tall) || x < -60 || z < -60 || x > width * LOT + 60 || z > height * LOT + 60 })
+function ride() {
+  if (leaving || garden.blocked(player.x, player.z) && bike.on) return bike.on && tell('There’s water below. Ride to the shore to get off.')
+  if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
+  signs()
+}
+const tell = words => { $('said').textContent = words; $('said').hidden = false; saidUntil = clock.elapsedTime + 4 }
+const coarse = matchMedia('(pointer: coarse)').matches, HINT = { walk: 'W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike', ride: 'W S to speed up and slow down, A D to steer, hold Space to rise, F to get off' }
+function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on ? 'Get off' : 'Bike'; $('rise').hidden = !(bike.on && coarse); $('keys').textContent = coarse ? bike.on ? 'Left side to ride, right side to look' : 'Left side to walk, right side to look' : bike.on ? HINT.ride : HINT.walk }
+
 let streamed = -1
 const clock = new THREE.Clock(), keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen() })
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) use(); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); canvas.focus(); listen()
-  if (e.pointerType === 'touch') { $('keys').textContent = 'Left side to walk, right side to look'; if (e.clientX < innerWidth / 2 && !touch.move) return touch.move = { id: e.pointerId, x: e.clientX, y: e.clientY } }
+  if (e.pointerType === 'touch') { if (e.clientX < innerWidth / 2 && !touch.move) return touch.move = { id: e.pointerId, x: e.clientX, y: e.clientY } }
   touch.look = { id: e.pointerId, x: e.clientX, y: e.clientY }
 })
 canvas.addEventListener('pointermove', e => {
@@ -143,10 +159,12 @@ canvas.addEventListener('pointermove', e => {
 })
 const up = e => { if (touch.move?.id === e.pointerId) { touch.move = null; touch.x = touch.y = 0 } if (touch.look?.id === e.pointerId) touch.look = null }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); $('use').addEventListener('click', () => use())
+$('ride').addEventListener('click', () => { listen(); ride(); canvas.focus() }); let rising = false
+$('rise').addEventListener('pointerdown', e => { e.preventDefault(); $('rise').setPointerCapture(e.pointerId); rising = true }); for (const k of ['pointerup', 'pointercancel']) $('rise').addEventListener(k, () => { rising = false }); $('rise').addEventListener('contextmenu', e => e.preventDefault())
 
 function listen() {
   if (sounds) return
-  const listener = new THREE.AudioListener(); camera.add(listener)
+  const listener = new THREE.AudioListener(); camera.add(listener); bike.listen(listener.context)
   const loader = new THREE.AudioLoader()
   sounds = {
     add(b) { b.audio = new Map(); for (const s of b.p?.sounds ?? []) loader.loadAsync(fileUrl(b.index, s.file)).then(buffer => {
@@ -169,7 +187,7 @@ $('leave-stay').addEventListener('click', () => offer()); $('leave-go').addEvent
 addEventListener('keydown', e => { if (e.code === 'Escape' && leaving) offer() })
 function look() {
   target = undefined; let best = Infinity
-  for (const b of live.values()) for (const q of b?.interactions ?? []) {
+  if (!bike.on) for (const b of live.values()) for (const q of b?.interactions ?? []) {
     const d = Math.hypot((player.x - b.f.cx) * b.f.dir - q.at[0], player.y + 1 - q.at[1], (player.z - b.f.cz) * b.f.dir - q.at[2])
     if (d < q.reach + 1 && d < best) { best = d; target = { b, q } }
   }
@@ -192,7 +210,7 @@ function label() {
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
   $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : canPick.has(i) ? 'Free. Yours to pick if we accept your build' : 'Not offered yet'
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : canPick.has(i) ? 'Available. Yours to pick if our AI agent accepts your build' : 'Not available yet'
   $('about').textContent = p?.about ?? ''
 }
 
@@ -200,7 +218,7 @@ function label() {
 const drop = i => { const b = live.get(i); if (b) { sounds?.remove(b); b.dispose() } live.delete(i) }
 const VIEWS = { Street: [0, 1.7, 21, 0, 4], Entrance: [3, 1.7, 9, 14, 2], Above: [20, 17, 24, 38, -30], Behind: [-18, 7, -22, 218, -12] }
 function stand(name) {
-  const f = frames[TRY], [x, y, z, yaw, pitch] = VIEWS[name], r = Math.PI / 180
+  const f = frames[TRY], [x, y, z, yaw, pitch] = VIEWS[name], r = Math.PI / 180; bike.stop(); signs()
   Object.assign(player, { x: f.cx + x * f.dir, y: name === 'Street' || name === 'Entrance' ? 0 : y, z: f.cz + z * f.dir, yaw: yaw * r + (f.dir < 0 ? Math.PI : 0), pitch: pitch * r, fall: 0, fixed: name === 'Above' || name === 'Behind' })
 }
 makeTester({
@@ -241,11 +259,13 @@ renderer.setAnimationLoop(() => {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
-  if (t - streamed > .4) { streamed = t; stream(); lend(); label() }
+  if (t - streamed > (bike.on ? .2 : .4)) { streamed = t; stream(); lend(); label() }
   const on = (...k) => k.some(c => keys.has(c))
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - touch.y, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.x
   const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5) * dt / n
-  if (!player.fixed && !leaving) {
+  if (bike.on && !leaving) {
+    bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
+  } else if (!player.fixed && !leaving) {
     const dx = (Math.sin(player.yaw) * -f + Math.cos(player.yaw) * s) * v, dz = (-Math.cos(player.yaw) * f - Math.sin(player.yaw) * s) * v
     if (dx && !blocked(player.x + dx, player.z)) player.x += dx
     if (dz && !blocked(player.x, player.z + dz)) player.z += dz
@@ -262,8 +282,9 @@ renderer.setAnimationLoop(() => {
 })
 let late = false
 function draw(t, dt) {
-  camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
-  const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4 // Moves in steps, so shadow edges don't crawl.
+  picture.near(bike.on ? bike.up > 6 ? 1 : .25 : .08)
+  if (bike.on) bike.follow(t, dt, camera, (x, y, z) => !inside(x, y, z, .25, .3)); else { camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ') }
+  const step = bike.on ? 12 : 4, sx = Math.round(player.x / step) * step, sz = Math.round(player.z / step) * step // Moves in steps, so shadow edges don't crawl.
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN.x * 90, SUN.y * 90, sz + SUN.z * 90); sky.position.set(player.x, 0, player.z)
   street.position.set(player.x, 0, player.z)
   let stirred = false
@@ -276,4 +297,4 @@ function draw(t, dt) {
   fade(dt)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride } }) // For previews and tests.
