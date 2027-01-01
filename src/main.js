@@ -5,7 +5,7 @@ import { EDGE, expandSides, LOT, openParcels, pack, PAD, parcelFrame, turnedParc
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
-import { makeSky, SUN } from './sky.js'
+import { makeSky, NIGHT } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
 import { BIKE, makeBike } from './bike.js'
@@ -41,18 +41,19 @@ const parcelAt = (x, z) => {
 }
 
 const canvas = $('world')
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: query.has('shot'), powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08, 700)
 // Never wider than 76 degrees across, so shapes near the edge of a wide screen don't stretch.
 function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 * Math.atan(Math.tan(38 * Math.PI / 180) / aspect) * 180 / Math.PI); camera.updateProjectionMatrix() }
 const picture = makePicture(renderer, scene, camera, query.get('quality'))
-const sky = makeSky(scene, renderer)
-scene.add(new THREE.HemisphereLight('#cfd3f0', '#7d6a48', 1.1))
-const sun = new THREE.DirectionalLight('#ffd09a', 3.4)
-sun.castShadow = true; { const n = picture.level === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(n, n) } sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
+// The moon, and light with no direction. sky.js sets both.
+const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight()
+const sharp = n => { if (sun.shadow.mapSize.x === n) return; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(n, n); renderer.shadowMap.needsUpdate = true }, SHARP = picture.level === 'high' ? 4096 : 2048
+sun.castShadow = true; sharp(SHARP); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
 Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 })
-scene.add(sun, sun.target)
+scene.add(sun, sun.target, fill)
+const sky = makeSky(scene, renderer, { sun, fill }); picture.look(NIGHT)
 
 // Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
 const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), dress(new THREE.MeshStandardMaterial({ color: '#69656c', roughness: .95 }), 'asphalt'))
@@ -78,6 +79,8 @@ function lend() {
   for (const a of lamps) { if (want.has(a.for)) { a.next = a.for; want.delete(a.for) } else a.next = null }
   for (const q of want) { const a = lamps.find(a => !a.next); if (a) a.next = q }
 }
+/** Gives every lamp to its new light at once, for a photo taken somewhere you aren't standing. */
+function settle() { lend(); for (const a of lamps) a.l.intensity = 0; fade(1) }
 function fade(dt) {
   for (const a of lamps) {
     if (a.for !== a.next && a.l.intensity < .5) { a.for = a.next; a.l.intensity = 0; if (a.for) { a.for.o.getWorldPosition(a.l.position); a.l.color.copy(a.for.color); a.l.distance = a.for.reach } }
@@ -88,7 +91,7 @@ function fade(dt) {
 const player = { x: 0, y: 0, z: 0 }
 const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
-const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
+const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140, turns = new Map()
 let sounds
 function stream() {
   // On the bike it also looks at where you will be shortly, and starts two builds at a time so nothing stutters.
@@ -97,9 +100,10 @@ function stream() {
   for (const { i, load, f, d } of near) {
     if (d < LOAD && !live.has(i)) {
       if (!fresh--) return
-      live.set(i, null)
-      load().then(p => {
-        const b = buildParcel(p, name => fileUrl(i, name))
+      const turn = {}; live.set(i, null); turns.set(i, turn)
+      load().then(async p => {
+        const b = buildParcel(p, name => fileUrl(i, name), picture.ready)
+        await picture.ready(b.root); if (turns.get(i) !== turn || live.get(i) !== null) return b.dispose() // Something else took its place meanwhile.
         b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
         scene.add(b.root)
         if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
@@ -148,7 +152,7 @@ function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on 
 // The frogs. One sits on a bench by the lake, and one on a lily pad.
 const places = hidden.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
 for (const f of places) if (f.pad) garden.pad(...f.at, f.pad)
-const pond = makeFrogs(scene, { frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('found'); el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
+const pond = makeFrogs(scene, { ready: picture.ready, frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('found'); el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
 live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids, interactions: pond.interactions, tick: pond.tick })
 if (pond.met.size) { $('found').hidden = false; $('found').textContent = pond.met.size === places.length ? `You found all ${places.length} BlockFrogs` : `BlockFrogs found: ${pond.met.size} of ${places.length}` }
 
@@ -247,9 +251,10 @@ makeTester({
   /** Four views in one picture, for the pull request. */
   async photos() {
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
-    setLens(w / h); picture.resize(w, h, 1)
-    Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
-    renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
+    // Always drawn at high quality, whatever this device is using, then put back.
+    sharp(4096)
+    picture.best(() => { setLens(w / h); picture.resize(w, h, 1); Object.keys(VIEWS).forEach((name, i) => { stand(name); settle(); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) }) })
+    sharp(SHARP); renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed }); settle()
     return new Promise(done => sheet.toBlob(done, 'image/png'))
   },
   resume() { player.fixed = false; canvas.focus() },
@@ -269,7 +274,16 @@ if (query.has('shot')) { cover.remove(); cover = null }
 // Add #fps or ?fps to the address to see how fast the city runs on your device.
 const meter = query.has('fps') || location.hash === '#fps' ? $('fps') : null; if (meter) meter.hidden = false
 
+// One bad frame must not end the city, and a lost graphics card should say so instead of freezing.
+const stuck = () => { $('stuck').hidden = false; $('again').focus() }
+$('again').addEventListener('click', () => location.reload()); canvas.addEventListener('webglcontextlost', stuck)
+let warm = false, failed = 0
+picture.ready(scene).catch(e => console.error(e)).finally(() => { warm = true; clock.getDelta() })
 renderer.setAnimationLoop(() => {
+  if (!warm) return
+  try { frame(); failed = 0 } catch (e) { if (!failed++) console.error(e); if (failed === 60) stuck() }
+})
+function frame() {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
@@ -299,13 +313,13 @@ renderer.setAnimationLoop(() => {
   canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i) && !live.get(i).loading))
   if (cover && (canvas.dataset.ready === 'true' || t > 12)) { const c = cover; cover = null; c.style.opacity = 0; setTimeout(() => c.remove(), 500) }
   if (meter) { frames20++; if (t - since > .5) { meter.textContent = `${Math.round(frames20 / (t - since))} frames a second, ${picture.level} quality at ${Math.round(picture.scale * 100)}%`; since = t; frames20 = 0 } }
-})
+}
 let late = false
 function draw(t, dt) {
   picture.near(bike.on ? bike.up > 6 ? 1 : .25 : .08)
   if (bike.on) bike.follow(t, dt, camera, (x, y, z) => !inside(x, y, z, .25, .3)); else { camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ') }
   const step = bike.on ? 12 : 4, sx = Math.round(player.x / step) * step, sz = Math.round(player.z / step) * step // Moves in steps, so shadow edges don't crawl.
-  sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN.x * 90, SUN.y * 90, sz + SUN.z * 90); sky.position.set(player.x, 0, player.z)
+  sun.target.position.set(sx, 0, sz); sun.position.set(sx + sky.at.x * 90, sky.at.y * 90, sz + sky.at.z * 90); sky.dome.position.set(player.x, 0, player.z)
   street.position.set(player.x, 0, player.z)
   let stirred = false
   for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) stirred = true }
