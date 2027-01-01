@@ -14,6 +14,7 @@ import { AMBER, lampSpots, makePosts, POST } from './posts.js'
 import { BIKE, makeBike } from './bike.js'
 import { makeFrogs } from './frogs.js'
 import { makeTouch } from './touch.js'
+import { advance } from './walk.js'
 import { frogs as hidden } from '../frogs/frogs.json'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
@@ -288,8 +289,7 @@ function frame() {
     bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
   } else if (!player.fixed && !leaving) {
     const dx = (Math.sin(player.yaw) * -f + Math.cos(player.yaw) * s) * v, dz = (-Math.cos(player.yaw) * f - Math.sin(player.yaw) * s) * v
-    if (dx && !blocked(player.x + dx, player.z)) player.x += dx
-    if (dz && !blocked(player.x, player.z + dz)) player.z += dz
+    advance(player, dx, dz, blocked, floor)
     const g = floor()
     if (on('Space') && player.y <= g + .02) player.fall = 5
     player.fall -= 14 * dt; player.y += player.fall * dt
