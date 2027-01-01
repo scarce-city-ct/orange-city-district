@@ -13,6 +13,7 @@ import { makeLights } from './light.js'
 import { AMBER, lampSpots, makePosts, POST } from './posts.js'
 import { BIKE, makeBike } from './bike.js'
 import { makeFrogs } from './frogs.js'
+import { makeTouch } from './touch.js'
 import { frogs as hidden } from '../frogs/frogs.json'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
@@ -142,12 +143,12 @@ const inside = (x, y, z, r, tall) => { const keep = [player.x, player.z]; player
 const bike = makeBike(scene, { player, floor, hits: (x, y, z) => inside(x, y, z, BIKE.radius, BIKE.tall) || x < -60 || z < -60 || x > width * LOT + 60 || z > height * LOT + 60 })
 function ride() {
   if (leaving || garden.blocked(player.x, player.z) && bike.on) return bike.on && tell('There’s water below. Ride to the shore to get off.')
-  pond.talk.close(); if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
+  pond.talk.close(); touch.stop(); if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
   signs()
 }
 const tell = words => { $('said').textContent = words; $('said').hidden = false; saidUntil = clock.elapsedTime + 4 }
 const coarse = matchMedia('(pointer: coarse)').matches, HINT = { walk: 'W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike', ride: 'W S to speed up and slow down, A D to steer, hold Space to rise, F to get off' }
-function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on ? 'Get off' : 'Bike'; $('rise').hidden = !(bike.on && coarse); $('keys').textContent = coarse ? bike.on ? 'Left side to ride, right side to look' : 'Left side to walk, right side to look' : bike.on ? HINT.ride : HINT.walk }
+function signs() { $('about').hidden = bike.on; $('ride').textContent = bike.on ? 'Get off' : 'Bike'; $('rise').hidden = !(bike.on && coarse); $('keys').hidden = coarse; $('keys').textContent = bike.on ? HINT.ride : HINT.walk; $('going').textContent = bike.on ? 'Cruising. Tap to stop' : 'Running. Tap to stop' }
 
 // The frogs. One sits on a bench by the lake, and one on a lily pad.
 const places = hidden.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
@@ -157,23 +158,15 @@ live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids,
 if (pond.met.size) { $('found').hidden = false; $('found').textContent = pond.met.size === places.length ? `You found all ${places.length} BlockFrogs` : `BlockFrogs found: ${pond.met.size} of ${places.length}` }
 
 let streamed = -1
-const clock = new THREE.Clock(), keys = new Set(), touch = { move: null, look: null, x: 0, y: 0 }
+const clock = new THREE.Clock(), keys = new Set(), mouse = { look: null }
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) pond.talk.with !== null ? pond.talk.close() : use(); if (pond.talk.with !== null && /^Digit[1-3]$/.test(e.code)) pond.talk.ask(['block', 'mint', 'others'][e.code.at(-1) - 1]); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
-canvas.addEventListener('pointerdown', e => {
-  canvas.setPointerCapture(e.pointerId); canvas.focus(); listen()
-  if (e.pointerType === 'touch') { if (e.clientX < innerWidth / 2 && !touch.move) return touch.move = { id: e.pointerId, x: e.clientX, y: e.clientY } }
-  touch.look = { id: e.pointerId, x: e.clientX, y: e.clientY }
-})
-canvas.addEventListener('pointermove', e => {
-  if (touch.move?.id === e.pointerId) { touch.x = THREE.MathUtils.clamp((e.clientX - touch.move.x) / 50, -1, 1); touch.y = THREE.MathUtils.clamp((e.clientY - touch.move.y) / 50, -1, 1) }
-  if (touch.look?.id !== e.pointerId) return
-  watching = false
-  player.yaw += (e.clientX - touch.look.x) * .004; player.pitch = THREE.MathUtils.clamp(player.pitch + (e.clientY - touch.look.y) * .004, -1.4, 1.4)
-  touch.look.x = e.clientX; touch.look.y = e.clientY
-})
-const up = e => { if (touch.move?.id === e.pointerId) { touch.move = null; touch.x = touch.y = 0 } if (touch.look?.id === e.pointerId) touch.look = null }
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); canvas.focus(); listen(); if (e.pointerType !== 'touch') mouse.look = { id: e.pointerId, x: e.clientX, y: e.clientY } })
+const face = (yaw, pitch) => { watching = false; player.yaw += yaw; player.pitch = THREE.MathUtils.clamp(player.pitch + pitch, -1.4, 1.4) }
+canvas.addEventListener('pointermove', e => { if (mouse.look?.id !== e.pointerId) return; face((e.clientX - mouse.look.x) * .004, (e.clientY - mouse.look.y) * .004); mouse.look.x = e.clientX; mouse.look.y = e.clientY })
+const touch = makeTouch(canvas, { ring: $('stick'), knob: $('knob'), pill: $('going'), hint: $('how'), turn: face, tap() { if (pond.talk.with === null) use() } })
+const up = e => { if (mouse.look?.id === e.pointerId) mouse.look = null }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); $('use').addEventListener('click', () => use())
 $('ride').addEventListener('click', () => { listen(); ride(); canvas.focus() }); let rising = false
 $('rise').addEventListener('pointerdown', e => { e.preventDefault(); $('rise').setPointerCapture(e.pointerId); rising = true }); for (const k of ['pointerup', 'pointercancel']) $('rise').addEventListener(k, () => { rising = false }); $('rise').addEventListener('contextmenu', e => e.preventDefault())
@@ -284,13 +277,13 @@ renderer.setAnimationLoop(() => {
   try { frame(); failed = 0 } catch (e) { if (!failed++) console.error(e); if (failed === 60) stuck() }
 })
 function frame() {
-  if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
+  if (player.fixed && !query.has('view') && !query.has('shot') && (touch.forward || touch.side || [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k)))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
   if (t - streamed > (bike.on ? .2 : .4)) { streamed = t; stream(); posts.near(player.x, player.z); lend(); label() }
   const on = (...k) => k.some(c => keys.has(c))
-  let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - touch.y, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.x
-  const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5) * dt / n
+  let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + touch.forward, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.side
+  const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5 + 6.5 * touch.run) * dt / n
   if (bike.on && !leaving) {
     bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
   } else if (!player.fixed && !leaving) {
