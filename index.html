@@ -31,7 +31,7 @@
   #leave a{background:#ff9a3c;color:#1d1206} #leave button{background:none;color:inherit}
   #tools{position:fixed;right:16px;top:16px;display:flex;gap:8px}
   #home{align-self:center;color:inherit;font-weight:600;margin-right:6px;text-shadow:0 1px 3px #000}
-  #go,#test{font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;cursor:pointer}
+  #go,#time,#test{font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;cursor:pointer}
   #panel{position:fixed;right:16px;top:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:10px;padding:18px}
   #panel h2{margin:0 0 6px;font-size:18px;padding-right:32px} #panel p{margin:0 0 12px;color:#d9cdbf}
   #panel button,#panel .file{display:inline-block;font:inherit;font-weight:600;padding:8px 13px;border-radius:7px;border:1px solid #ff9a3c;background:none;color:inherit;cursor:pointer;margin:0 6px 8px 0}
@@ -42,7 +42,7 @@
   #shots{display:block;width:100%;border-radius:7px;margin-bottom:10px}
   #drop{position:fixed;inset:12px;border:3px dashed #ff9a3c;border-radius:14px;background:#17131cb3;display:grid;place-items:center;font-size:24px;font-weight:650;pointer-events:none}
   #notice{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#ff9a3c;color:#1d1206;font-weight:600;border-radius:7px;padding:6px 14px;max-width:calc(100vw - 64px);text-align:center}
-  @media (max-width:700px){#keys{display:none} .hud{top:68px}}
+  @media (max-width:700px){#keys{display:none} .hud{top:118px} #tools{left:16px;flex-wrap:wrap;justify-content:flex-end} #go{max-width:104px}} #test{white-space:nowrap}
   #cover{position:fixed;inset:0;display:grid;place-items:center;background:#f7931a;color:#000;font-size:22px;font-weight:700;transition:opacity .45s;pointer-events:none}
   #fps{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:6px 12px;font-size:13px;white-space:nowrap}
   [hidden]{display:none!important}
@@ -65,6 +65,7 @@
   <select id="go" aria-label="Go to a place">
     <option value="">Go to</option><option value="flyer">The Flyer</option><option value="terminus">Terminus tribute</option><option value="tree">The first tree</option><option value="orchard">Orange orchard</option><option value="lake">Lake</option>
   </select>
+  <select id="time" aria-label="Time of day"></select>
   <button id="test">Test your build</button>
 </div>
 <section id="panel" aria-labelledby="panel-title" hidden>

@@ -60,6 +60,12 @@ You design first and pick your parcel later. Don't put a parcel number in a new 
 
 Five of the smallest parcels beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the other parcels yet.
 
+## Time of day
+
+The city has three: **Morning**, **Dusk** and **Night**. Pick one from the menu at the top of the page, or add `?time=morning`, `?time=dusk` or `?time=night` to the address. It opens in the morning.
+
+**Save photos** uses the time of day you've chosen, and always draws at high quality, even on a slower device.
+
 ## Getting around
 
 Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, use the **Bike** and **Up** buttons. The bike stops at the same walls you do, so there's nothing to add to your build for it.

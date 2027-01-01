@@ -5,7 +5,7 @@ import { EDGE, expandSides, LOT, openParcels, pack, PAD, parcelFrame, turnedParc
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
-import { makeSky, SUN } from './sky.js'
+import { makeSky, timeOf, TIMES } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
 import { BIKE, makeBike } from './bike.js'
@@ -47,12 +47,13 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, .08
 // Never wider than 76 degrees across, so shapes near the edge of a wide screen don't stretch.
 function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 * Math.atan(Math.tan(38 * Math.PI / 180) / aspect) * 180 / Math.PI); camera.updateProjectionMatrix() }
 const picture = makePicture(renderer, scene, camera, query.get('quality'))
-const sky = makeSky(scene, renderer)
-scene.add(new THREE.HemisphereLight('#cfd3f0', '#7d6a48', 1.1))
-const sun = new THREE.DirectionalLight('#ffd09a', 3.4)
-sun.castShadow = true; { const n = picture.level === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(n, n) } sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
+// The sun, or the moon at night, and light with no direction. sky.js sets both for the time of day.
+const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight()
+const sharp = n => { if (sun.shadow.mapSize.x === n) return; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(n, n); renderer.shadowMap.needsUpdate = true }, SHARP = picture.level === 'high' ? 4096 : 2048
+sun.castShadow = true; sharp(SHARP); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
 Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 })
-scene.add(sun, sun.target)
+scene.add(sun, sun.target, fill)
+const sky = makeSky(scene, renderer, { sun, fill })
 
 // Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
 const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), dress(new THREE.MeshStandardMaterial({ color: '#69656c', roughness: .95 }), 'asphalt'))
@@ -78,6 +79,8 @@ function lend() {
   for (const a of lamps) { if (want.has(a.for)) { a.next = a.for; want.delete(a.for) } else a.next = null }
   for (const q of want) { const a = lamps.find(a => !a.next); if (a) a.next = q }
 }
+/** Gives every lamp to its new light at once, for a photo taken somewhere you aren't standing. */
+function settle() { lend(); for (const a of lamps) a.l.intensity = 0; fade(1) }
 function fade(dt) {
   for (const a of lamps) {
     if (a.for !== a.next && a.l.intensity < .5) { a.for = a.next; a.l.intensity = 0; if (a.for) { a.for.o.getWorldPosition(a.l.position); a.l.color.copy(a.for.color); a.l.distance = a.for.reach } }
@@ -247,9 +250,10 @@ makeTester({
   /** Four views in one picture, for the pull request. */
   async photos() {
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
-    setLens(w / h); picture.resize(w, h, 1)
-    Object.keys(VIEWS).forEach((name, i) => { stand(name); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) })
-    renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed })
+    // Always drawn at high quality, whatever this device is using, then put back.
+    sharp(4096)
+    picture.best(() => { setLens(w / h); picture.resize(w, h, 1); Object.keys(VIEWS).forEach((name, i) => { stand(name); settle(); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) }) })
+    sharp(SHARP); renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed }); settle()
     return new Promise(done => sheet.toBlob(done, 'image/png'))
   },
   resume() { player.fixed = false; canvas.focus() },
@@ -264,8 +268,14 @@ if (Object.hasOwn(PLACES, placed) && !query.has('view') && !frames[wanted]) goTo
 addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
 $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
 
+// The time of day, from the menu or the address: ?time=morning, dusk or night.
+function setTime(name) { picture.look(sky.set(name)); $('time').value = name; shadeX = NaN }
+$('time').append(...Object.entries(TIMES).map(([k, T]) => new Option(T.label, k)))
+$('time').addEventListener('change', e => { setTime(e.target.value); canvas.focus() })
+
 let cover = $('cover'), frames20 = 0, since = 0, shaded = 0, shadeX = NaN, shadeZ = NaN
 if (query.has('shot')) { cover.remove(); cover = null }
+setTime(timeOf(query.get('time')))
 // Add #fps or ?fps to the address to see how fast the city runs on your device.
 const meter = query.has('fps') || location.hash === '#fps' ? $('fps') : null; if (meter) meter.hidden = false
 
@@ -305,7 +315,7 @@ function draw(t, dt) {
   picture.near(bike.on ? bike.up > 6 ? 1 : .25 : .08)
   if (bike.on) bike.follow(t, dt, camera, (x, y, z) => !inside(x, y, z, .25, .3)); else { camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ') }
   const step = bike.on ? 12 : 4, sx = Math.round(player.x / step) * step, sz = Math.round(player.z / step) * step // Moves in steps, so shadow edges don't crawl.
-  sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN.x * 90, SUN.y * 90, sz + SUN.z * 90); sky.position.set(player.x, 0, player.z)
+  sun.target.position.set(sx, 0, sz); sun.position.set(sx + sky.at.x * 90, sky.at.y * 90, sz + sky.at.z * 90); sky.dome.position.set(player.x, 0, player.z)
   street.position.set(player.x, 0, player.z)
   let stirred = false
   for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) stirred = true }
@@ -317,4 +327,4 @@ function draw(t, dt) {
   fade(dt)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, setTime } }) // For previews and tests.
