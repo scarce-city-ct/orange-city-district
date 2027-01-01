@@ -232,8 +232,9 @@
   ],
   "solids": [],
   "lights": [
-    {"at": [-7.5, 1.6, 4.5], "color": "#ffb869", "power": 90, "reach": 18},
-    {"at": [-7.5, 1.6, -4.5], "color": "#ffb869", "power": 90, "reach": 18},
+    {"at": [-6, 9, 7], "color": "#ffd9a8", "power": 200, "reach": 26},
+    {"at": [-5, 19, -5], "color": "#ffc98f", "power": 200, "reach": 26},
+    {"at": [-6, 1.2, 3.5], "color": "#ffb869", "power": 45, "reach": 9},
     {"at": [9, 8, 0], "color": "#ffe6c0", "power": 70, "reach": 24}
   ],
   "signs": [
