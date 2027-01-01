@@ -71,11 +71,35 @@ A sign on a box is not a finished build. Hide the sign: can you still tell what 
 2. **Shape.** Give it an outline people can recognise from down the street.
 3. **Way in.** Walk from the street, through the door and back out. Nothing may trap a visitor.
 4. **Close up.** Give every part a `surface`. Put worn, specific things at eye level: a cracked cup, a ladder left out, a half-finished sign.
-5. **Light.** Choose one place for the eye to go. Most of the scene should be quieter than that.
+5. **Light.** It's always night. Choose one bright place for the eye to go, and keep the rest quieter. See [Build for the night](#build-for-the-night).
 6. **All four sides.** Neighbours see the back and the roof.
 7. **One thing to do.** At least one interaction that belongs to the place.
 
-Look at screenshots from the street, the entrance, inside and above after every pass. Fix the weakest one.
+Look at screenshots from the street, the entrance, inside and above after every pass, at high and low quality. Fix the weakest one.
+
+## Build for the night
+
+**It's always night in the city, and the streets are wet.** Bright things glow, dark things disappear, and a light near your edge shows up in the puddles outside.
+
+- **Pick one bright focal point, and keep the rest quieter.** If everything glows, nothing stands out. Try `glow` 2 to 3 on the one thing people should remember, and 0.5 to 1.5 elsewhere.
+- **Light the way in.** Visitors must be able to read the entrance, the floor and any steps without a torch.
+- **Place a few lights well.** You may use 10, but the city runs only the nearest 12 on a fast computer, 8 on most laptops and phones, and 4 on slow ones, shared with the neighbours and street lamps. The rest show as a soft glow. Put the light that matters most closest to where people stand. `power` 40 to 90 suits most rooms.
+- **Keep dark parts readable.** Pure black walls vanish against the sky. Use dark blues, browns and greys, and let an edge or window catch some light.
+- **Use shiny surfaces on purpose.** Low `rough` and some `metal` pick up nearby light. Only the street is wet: your own ground stays dry unless you make it shiny.
+
+Look at your build at both `?quality=high` and `?quality=low`. It should still make sense without glow, mirrored puddles or lamp shadows.
+
+## Better models
+
+These cost little and make the biggest difference in `.glb` files:
+
+- **Bake soft shadows.** Put them in an occlusion texture, for corners, under shelves and where things meet the floor. There's little general light at night for it to darken, so paint a light version into the colour texture too.
+- **Use a normal map** for grooves, panels and worn surfaces, in place of modelling them.
+- **Make leaves from flat cards** with a cut-out texture (alpha mode `MASK`), not one shape per leaf and not see-through blending.
+- **Ease the edges.** A small bevel on anything a visitor can walk up to catches the light. Perfectly sharp edges look unfinished.
+- **Remove faces nobody can see:** undersides, backs against walls, insides of closed boxes.
+
+Textures stay at 1,024 px or less, and all the limits above still apply.
 
 ## Send it in
 
