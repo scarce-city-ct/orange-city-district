@@ -9,6 +9,8 @@ import { makeSky, NIGHT } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
 import { makeStreet } from './street.js'
+import { makeLights } from './light.js'
+import { AMBER, lampSpots, makePosts, POST } from './posts.js'
 import { BIKE, makeBike } from './bike.js'
 import { makeFrogs } from './frogs.js'
 import { frogs as hidden } from '../frogs/frogs.json'
@@ -50,8 +52,9 @@ function setLens(aspect) { camera.aspect = aspect; camera.fov = Math.min(68, 2 *
 const picture = makePicture(renderer, scene, camera, query.get('quality'))
 // The moon, and light with no direction. sky.js sets both.
 const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight()
-const sharp = n => { if (sun.shadow.mapSize.x === n) return; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(n, n); renderer.shadowMap.needsUpdate = true }, SHARP = picture.level === 'high' ? 4096 : 2048
-sun.castShadow = true; sharp(SHARP); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
+const redraw = () => { sun.shadow.needsUpdate = renderer.shadowMap.needsUpdate = true } // The moon's shadows. Lamps have their own, in light.js.
+const sharp = n => { if (sun.shadow.mapSize.x === n) return; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(n, n); redraw() }, SHARP = picture.level === 'high' ? 4096 : 2048
+sun.castShadow = true; sun.shadow.autoUpdate = false; sharp(SHARP); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; sun.shadow.radius = 2
 Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 190 })
 scene.add(sun, sun.target, fill)
 const sky = makeSky(scene, renderer, { sun, fill }); picture.look(NIGHT)
@@ -69,30 +72,17 @@ frames.forEach((f, i) => {
   pads.setMatrixAt(i, mat.makeScale(pad, 1, pad).setPosition(f.cx, 0, f.cz + f.dir * (f.size / 2 - EDGE / 2)))
 })
 
-// Every build can ask for lights, but the city only ever runs a few. They go to the nearest ones and fade as they change hands.
-const GLOBE = new THREE.Color('#ffc470'), lamps = Array.from({ length: picture.level === 'high' ? 6 : 4 }, () => { const l = new THREE.PointLight('#fff', 0, 10); scene.add(l); return { l, for: null, next: null } }), spot = new THREE.Vector3()
-function lend() {
-  const near = []
-  for (const b of live.values()) for (const q of b?.lights ?? []) { q.o.getWorldPosition(spot); near.push([Math.hypot(spot.x - player.x, spot.z - player.z) - q.reach, q]) }
-  const want = new Set(near.sort((a, b) => a[0] - b[0]).slice(0, lamps.length).map(n => n[1]))
-  // Puddles mirror the nearest lights. Each one fades out before it's far enough to be swapped for another.
-  const seen = [...near.map(([, q]) => { q.o.getWorldPosition(spot); return { x: spot.x, y: spot.y, z: spot.z, color: q.color, power: q.power } }), ...garden.lamps.map(l => ({ x: l.x, y: l.y, z: l.z, color: GLOBE, power: 30 }))]
-  street.glows(picture.level === 'high' ? [] : seen.map(g => ({ ...g, far: Math.hypot(g.x - player.x, g.z - player.z) })).filter(g => g.far < 70).sort((a, b) => a.far - b.far).slice(0, 8).map(g => ({ ...g, power: g.power * (1 - THREE.MathUtils.smoothstep(g.far, 45, 70)) })))
-  for (const a of lamps) { if (want.has(a.for)) { a.next = a.for; want.delete(a.for) } else a.next = null }
-  for (const q of want) { const a = lamps.find(a => !a.next); if (a) a.next = q }
-}
-/** Gives every lamp to its new light at once, for a photo taken somewhere you aren't standing. */
-function settle() { lend(); for (const a of lamps) a.l.intensity = 0; fade(1) }
-function fade(dt) {
-  for (const a of lamps) {
-    if (a.for !== a.next && a.l.intensity < .5) { a.for = a.next; a.l.intensity = 0; if (a.for) { a.for.o.getWorldPosition(a.l.position); a.l.color.copy(a.for.color); a.l.distance = a.for.reach } }
-    const to = a.for && a.for === a.next ? a.for.power : 0; a.l.intensity += (to - a.l.intensity) * Math.min(1, dt * 6)
-  }
-}
-
 const player = { x: 0, y: 0, z: 0 }
 const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
-const street = makeStreet(scene, { skip: [lots, pads, ...garden.small], planted: garden.planted })
+const posts = makePosts(scene, lampSpots(squares, frames, new Set([...park, ...pocket.keys()])), picture.level)
+const street = makeStreet(scene, { skip: [lots, pads, ...garden.small], planted: [...garden.planted, ...posts.tiles] })
+const AMBERS = new THREE.Color(AMBER), GLOBE = new THREE.Color('#ffc470')
+const lights = makeLights(scene, { renderer, picture, player, posts: [...posts.spots.map(p => ({ ...p, y: POST.tall, color: AMBERS, power: 20, reach: 13 })), ...garden.lamps.map(l => ({ x: l.x, y: l.y, z: l.z, color: GLOBE, power: 15, reach: 11 }))] })
+function lend() {
+  const near = lights.lend(live)
+  // Without a mirror, puddles show the nearest lights. Each one fades out before it's far enough to be swapped for another.
+  street.glows(picture.level === 'high' ? [] : near.filter(q => q.far < 70).slice(0, 8).map(q => ({ x: q.at.x, y: q.at.y, z: q.at.z, color: q.color, power: q.power * (1 - THREE.MathUtils.smoothstep(q.far, 45, 70)) })))
+}
 /** How much of the mirrored city to show: all of it beside a street, and none deep in the park or high up, where you couldn't see it. */
 function mirrored() {
   const high = 1 - THREE.MathUtils.smoothstep(camera.position.y, 20, 34); if (!high) return 0
@@ -101,7 +91,7 @@ function mirrored() {
 }
 picture.wet(street, mirrored); street.sky(NIGHT.air)
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
-const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140, turns = new Map()
+const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }], ['posts', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: posts.solids, interactions: [], tick() {} }]]), LOAD = 110, DROP = 140, turns = new Map()
 let sounds
 function stream() {
   // On the bike it also looks at where you will be shortly, and starts two builds at a time so nothing stutters.
@@ -117,10 +107,10 @@ function stream() {
         b.root.position.set(f.cx, 0, f.cz); if (f.dir < 0) b.root.rotation.y = Math.PI
         scene.add(b.root)
         if (p.ground && !park.has(i)) { lots.setColorAt(i, new THREE.Color(p.ground)); lots.instanceColor.needsUpdate = true }
-        live.set(i, Object.assign(b, { p, f, index: i })); renderer.shadowMap.needsUpdate = true
+        live.set(i, Object.assign(b, { p, f, index: i })); redraw(); lights.stir()
         if (sounds) sounds.add(live.get(i))
       }).catch(e => console.error(`Parcel ${i}:`, e))
-    } else if (d > DROP && live.get(i)) { sounds?.remove(live.get(i)); live.get(i).dispose(); live.delete(i); renderer.shadowMap.needsUpdate = true }
+    } else if (d > DROP && live.get(i)) { sounds?.remove(live.get(i)); live.get(i).dispose(); live.delete(i); redraw(); lights.stir() }
   }
 }
 
@@ -263,8 +253,8 @@ makeTester({
     const keep = { ...player }, w = 960, h = 600, sheet = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = sheet.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio()
     // Always drawn at high quality, whatever this device is using, then put back.
     sharp(4096)
-    picture.best(() => { setLens(w / h); picture.resize(w, h, 1); Object.keys(VIEWS).forEach((name, i) => { stand(name); settle(); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) }) })
-    sharp(SHARP); renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed }); settle()
+    picture.best(() => { setLens(w / h); picture.resize(w, h, 1); Object.keys(VIEWS).forEach((name, i) => { stand(name); lights.settle(live); draw(clock.elapsedTime, 0); g.drawImage(renderer.domElement, (i % 2) * w, (i >> 1) * h, w, h) }) })
+    sharp(SHARP); renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); resize(); Object.assign(player, keep, { fixed: keep.fixed }); lights.settle(live)
     return new Promise(done => sheet.toBlob(done, 'image/png'))
   },
   resume() { player.fixed = false; canvas.focus() },
@@ -297,7 +287,7 @@ function frame() {
   if (player.fixed && !query.has('view') && !query.has('shot') && [...keys].some(k => /^(Key[WASD]|Arrow)/.test(k))) { player.fixed = false; player.y = 0 }
   const real = clock.getDelta(), dt = Math.min(.05, real), t = clock.elapsedTime
   if (!document.hidden) picture.pace(real)
-  if (t - streamed > (bike.on ? .2 : .4)) { streamed = t; stream(); lend(); label() }
+  if (t - streamed > (bike.on ? .2 : .4)) { streamed = t; stream(); posts.near(player.x, player.z); lend(); label() }
   const on = (...k) => k.some(c => keys.has(c))
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - touch.y, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.x
   const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5) * dt / n
@@ -332,13 +322,13 @@ function draw(t, dt) {
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + sky.at.x * 90, sky.at.y * 90, sz + sky.at.z * 90); sky.dome.position.set(player.x, 0, player.z)
   street.tick(t, player)
   let stirred = false
-  for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) stirred = true }
+  for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) { stirred = true; lights.stir(b) } }
   if (garden.stirred) stirred = true
   // Shadows are the same from one frame to the next unless something moved, so they are drawn only when needed.
-  if (sx !== shadeX || sz !== shadeZ) { shadeX = sx; shadeZ = sz; renderer.shadowMap.needsUpdate = true } else if (stirred && Math.abs(t - shaded) > .08) renderer.shadowMap.needsUpdate = true; else if (stirred) late = true
-  if (late && Math.abs(t - shaded) > .08) { late = false; renderer.shadowMap.needsUpdate = true }
-  if (renderer.shadowMap.needsUpdate) shaded = t
-  fade(dt)
+  if (sx !== shadeX || sz !== shadeZ) { shadeX = sx; shadeZ = sz; redraw() } else if (stirred && Math.abs(t - shaded) > .08) redraw(); else if (stirred) late = true
+  if (late && Math.abs(t - shaded) > .08) { late = false; redraw() }
+  if (sun.shadow.needsUpdate) shaded = t
+  lights.fade(dt); lights.shadows(t)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, street } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, street, lights, posts } }) // For previews and tests.

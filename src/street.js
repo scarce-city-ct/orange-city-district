@@ -59,7 +59,7 @@ export function makeStreet(scene, { skip = [], planted = [] } = {}) {
     /** How bright the sky is in a puddle, next to how much dry things reflect it. */
     sky(air) { u.uSky.value = Math.min(3, 1 / air) },
     /** The lights that puddles mirror when there is no second drawing: [{ x, y, z, color, power }], nearest first. */
-    glows(list) { for (let i = 0; i < GLOWS; i++) { const g = list[i]; if (g) { u.uGlowAt.value[i].set(g.x, g.y, g.z, 0); const k = g.power * .022; u.uGlow.value[i].set(g.color.r * k, g.color.g * k, g.color.b * k, 1) } else u.uGlow.value[i].w = 0 } },
+    glows(list) { for (let i = 0; i < GLOWS; i++) { const g = list[i]; if (g) { u.uGlowAt.value[i].set(g.x, g.y, g.z, 0); const k = g.power * .05; u.uGlow.value[i].set(g.color.r * k, g.color.g * k, g.color.b * k, 1) } else u.uGlow.value[i].w = 0 } },
     tick(t, player) { u.uTime.value = t; mesh.position.set(player.x, 0, player.z) },
     /** Draws the mirrored city. `show` is how much of it to use, from 0 to 1, and at 0 nothing is drawn. */
     reflect(renderer, camera, show) {
