@@ -25,6 +25,11 @@ export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, rea
     f.state = 'loading'
     try {
       const { scene: body, animations } = await loader.loadAsync(urls[f.data.block])
+      // At night these had nothing to reflect and turned into black holes. They're green shades, so they look green: solid lenses that catch the sky, in a brighter green frame.
+      body.traverse(o => { for (const m of o.isMesh ? [o.material].flat() : []) {
+        if (m.name === 'glass') { m.color.set('#12a457'); m.metalness = .55; m.roughness = .12; m.iridescence = 0; m.emissive.set('#0b7a3e'); m.emissiveIntensity = .09; m.envMap = scene.environment; m.envMapIntensity = 2.4 }
+        else if (m.name === 'plastic') { m.emissive.set('#19c46a'); m.emissiveIntensity = .11; m.envMap = scene.environment; m.envMapIntensity = 1.4 }
+      } })
       await ready(body)
       if (f.state !== 'loading') return
       f.root = new THREE.Group(); f.root.add(body); f.mixer = new THREE.AnimationMixer(body)

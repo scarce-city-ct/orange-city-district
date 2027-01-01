@@ -248,7 +248,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   let last = -9, moved = true
   return {
     pockets, get benches() { return parts.bench }, get lamps() { return parts.globe }, planted: [...tiles.map(t => t.o), ...woods.flatMap(w => w.tiles.map(t => t.o))], small: [blades.mesh, ...tiles.filter(t => t.far === 95).map(t => t.o)], pad(x, z, s) { lily.position.set(x, .095, z); lily.scale.set(s, 1, s); lily.visible = true },
-    paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
+    paths, lake: Array.from({ length: 90 }, (_, i) => edge(i / 90 * Math.PI * 2)), island: [LAKE.x, LAKE.z, ISLAND], counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
     interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
     /** The lake stops you, unless you're on a bridge or the island. */
     blocked: (x, z) => inLake(x, z, .6) && !onIsland(x, z) && onDeck(x, z) < 0,
