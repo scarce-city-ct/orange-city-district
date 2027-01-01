@@ -7,7 +7,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 const LEVELS = ['low', 'mid', 'high'], VERT = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 /**
  * One step easier on a slow device, given how long a frame takes in seconds, or the same again if nothing should change.
- * Extras go first, to reach 42 frames a second. Sharpness goes only to hold 30, and not at all once `fixed` says it doesn't help.
+ * Extras go first, starting with the mirrored streets, to reach 42 frames a second. Sharpness goes only to hold 30, and not at all once `fixed` says it doesn't help.
  */
 export function easier(s, took) {
   if (took <= .0235) return s
@@ -24,6 +24,7 @@ const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float n
   vec3 pos(vec2 p){ float d = texture2D(tDepth, p).x; vec4 q = inv * vec4(vec3(p, d) * 2. - 1., 1.); return q.xyz / q.w; }`
 
 export function makePicture(renderer, scene, camera, asked) {
+  let street, mirrored = () => 0
   const phone = matchMedia('(pointer: coarse)').matches
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))
   const modest = phone || /Intel|Iris|UHD|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu)
@@ -55,14 +56,16 @@ export function makePicture(renderer, scene, camera, asked) {
       c = clamp((c + (a + b + l + r) * k) / (1. + 4. * k), 0., 1.); vec2 q = v - .5; c *= 1. - dot(q, q) * .28;
       c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + time, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(c, 1.); }`))
 
-  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); (level === 'low' ? plain : beauty).setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y) }
+  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); (level === 'low' ? plain : beauty).setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y); street?.resize(x, y) }
   let sum = 0, seen = 0, rest = 1.5, sharper = null, fixed = false
   return {
     get level() { return level }, set level(v) { level = v; size() },
     get scale() { return scale },
     /** The closest thing the camera can see. Further out is steadier from the air, where thin layers on the ground would flicker. */
     near(v) { if (camera.near !== v) { camera.near = v; camera.updateProjectionMatrix(); lens.near.value = v } },
-    /** Sets how bright the picture is and how far bright things glow, for the time of day. */
+    /** The wet street, and a function saying how much it should mirror from where you stand. Only high draws the mirror. */
+    wet(s, show) { street = s; mirrored = show; size() },
+    /** Sets how bright the picture is and how far bright things glow. */
     look(T) { mix.material.uniforms.toneMappingExposure.value = 1.72 * T.exposure; [bloom.strength, bloom.radius, bloom.threshold] = T.bloom },
     /** Runs `fn` with the best picture this city can draw, then puts the visitor's own level back. */
     best(fn) { const keep = { level, scale, contact }; level = 'high'; scale = 1; try { return fn() } finally { ({ level, scale, contact } = keep); size() } },
@@ -89,7 +92,7 @@ export function makePicture(renderer, scene, camera, asked) {
     render(t) {
       // Every level draws the city in the same way, so changing level never makes the browser rebuild its shaders.
       const low = level === 'low', from = low ? plain : beauty, u = mix.material.uniforms
-      renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(from); renderer.clear(); renderer.render(scene, camera); u.tMap.value = from.texture
+      renderer.toneMapping = THREE.NoToneMapping; street?.reflect(renderer, camera, level === 'high' ? mirrored() : 0); renderer.setRenderTarget(from); renderer.clear(); renderer.render(scene, camera); u.tMap.value = from.texture
       if (low) { u.on.value = 0; renderer.setRenderTarget(null); return mix.render(renderer) }
       const deep = level === 'high' || contact
       if (deep) { const q = ao[level]; q.material.uniforms.proj.value = .5 / Math.tan(camera.fov * Math.PI / 360); renderer.setRenderTarget(shade); q.render(renderer) }

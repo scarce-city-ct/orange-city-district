@@ -244,7 +244,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   const lily = new THREE.Mesh(kinds.pad[0], kinds.pad[1]); lily.visible = false; lily.receiveShadow = true; scene.add(lily) // One pad big enough to sit on.
   let last = -9, moved = true
   return {
-    pockets, get benches() { return parts.bench }, pad(x, z, s) { lily.position.set(x, .095, z); lily.scale.set(s, 1, s); lily.visible = true },
+    pockets, get benches() { return parts.bench }, get lamps() { return parts.globe }, planted: [...tiles.map(t => t.o), ...woods.flatMap(w => w.tiles.map(t => t.o))], small: [blades.mesh, ...tiles.filter(t => t.far === 95).map(t => t.o)], pad(x, z, s) { lily.position.set(x, .095, z); lily.scale.set(s, 1, s); lily.visible = true },
     paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
     interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
     /** The lake stops you, unless you're on a bridge or the island. */
@@ -337,7 +337,7 @@ function grass(scene, { player, grassy, lawn, wind, level, lift }) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);') }
   const o = new THREE.InstancedMesh(g, mat, side * side); o.frustumCulled = false; o.receiveShadow = true; o.count = 0; o.setColorAt(0, new THREE.Color()); scene.add(o)
   const m = new THREE.Matrix4(), c = new THREE.Color(); let ax = NaN, az = NaN
-  return { follow() {
+  return { mesh: o, follow() {
     const X = Math.round(player.x / 1.8), Z = Math.round(player.z / 1.8); if (X === ax && Z === az) return
     ax = X; az = Z; let n = 0; const i0 = Math.floor((player.x - R) / GAP), j0 = Math.floor((player.z - R) / GAP)
     for (let i = i0; i < i0 + side; i++) for (let j = j0; j < j0 + side; j++) {
