@@ -40,6 +40,20 @@ export function expandSides({ parcelCount, sides }) {
   return all
 }
 
+/** Parcels a new build can go on: outside the park and wide enough for the standard brief. */
+export function openParcels(squares, park) {
+  const held = new Set(park)
+  return squares.map((q, i) => i).filter(i => !held.has(i) && squares[i].s >= OPEN_SIDE)
+}
+
+/** Parcels turned half way round so that their front (+z) looks towards the park: everything south of it. */
+export function turnedParcels(squares, park) {
+  const held = new Set(park), top = [], bottom = []
+  for (const i of park) { const { x, y, s } = squares[i]; for (let k = x; k < x + s; k++) { top[k] = Math.min(top[k] ?? Infinity, y); bottom[k] = Math.max(bottom[k] ?? 0, y + s) } }
+  const west = top.findIndex(v => v !== undefined), middle = x => { const k = Math.min(Math.max(x, west), top.length - 1); return (top[k] + bottom[k]) / 2 }
+  return squares.map((q, i) => i).filter(i => park.length && !held.has(i) && squares[i].y + squares[i].s / 2 > middle(squares[i].x))
+}
+
 /** World-space centre and sizes of one parcel, in metres. +x east, +z south. The front faces south. */
 export function parcelFrame({ x, y, s }) {
   const size = s * LOT

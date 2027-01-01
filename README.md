@@ -1,20 +1,30 @@
 # Orange City district
 
-A walkable city on one Bitcoin block, built by the people who own its parcels.
+A walkable city on a Bitcoin block, built by the people who own its parcels.
 
 In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a square in a shared city, 16 to 112 m wide. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
-> **Status: phase 1.** We're choosing the first 21 builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
+> **Status: phase 1.** We're taking builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
 
 ## This is an experiment
 
-We have ideas about where this goes, and we're keeping an open mind. What people build in the first 21 parcels will shape what comes next, so expect the rules, the map and the plans to change.
+We have ideas about where this goes, and we're keeping an open mind. What people build first will shape what comes next, so expect the rules, the map and the plans to change.
 
 **No parcels are for sale.** We won't sell any until we have a concrete plan and have published it here. If someone offers to sell you a parcel on our behalf, it isn't us.
 
-## Open call: the first 21 builds
+## Build it, own it
 
-Anyone can send one in. We'll merge our 21 favorites, and each of those builders receives a premium parcel on the edge of Central Park, as a gift. There's nothing to buy.
+Anyone can send in a build. If our AI agent accepts it, you pick your parcel and it's yours. There's nothing to buy.
+
+The rules, in short:
+
+- **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
+- **Which parcel you get:** any available one. First accepted, first to pick, and you have 3 days to choose.
+- **Deadline:** January 10, 2027.
+
+**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. Builds are reviewed as they arrive, so earlier is better.
+
+For something to take apart, [examples/mempool](examples/mempool) is a finished build: a 35 m tower made from nothing but the shapes in AGENTS.md.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
@@ -34,20 +44,25 @@ Your files stay on your computer until you upload them. Once they're in your for
 5. `npm run check -- open/<your GitHub username>` until it says `ok`.
 6. Open a pull request that changes only your folder.
 
-### How we choose
+### How we review
 
-We look for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. These are our own picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Sending one in doesn't guarantee a parcel.
+Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. It picks the ones to accept, and a person at Orange City confirms each pick before it's merged. These are picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Not every build is accepted.
 
 ### Picking your parcel
 
-The 21 parcels all touch the park, but they aren't all the same size: 12 are 32 m wide and 9 are 48 m. That follows from the Bitcoin block, so we can't change it.
+You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **Everyone builds to the same brief: 26 x 26 m.** It fits all 21 parcels, so you don't need to know which one you'll get.
-- **Builders choose in the order we rank the builds.** Our top pick chooses first.
-- **We place your build and you get 5 days to adjust it.** On a 48 m parcel it stands in the middle, with room to extend up to 42 x 42 m, now or later. You don't have to.
-- **Your entrance faces the park.** On the south side we turn the parcel around for you.
+- **When your build is accepted, you pick any available parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are available.
+- **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
+- **You have 3 days to pick.** After that we choose a good spot for you.
+- **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
+- **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
-Then we merge it. If we can't reach you for 14 days, the parcel goes to the next builder on our list.
+The other 2,878 parcels are 16 m wide, too small for this brief. We haven't decided how to use them.
+
+## Getting around
+
+Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, use the **Bike** and **Up** buttons. The bike stops at the same walls you do, so there's nothing to add to your build for it.
 
 ## Change your build later
 
@@ -74,7 +89,7 @@ The full version is in [TERMS.md](TERMS.md).
 
 ## Who runs it
 
-Orange City reviews every pull request. Automatic checks and a review agent look first, and a person decides on every first build.
+Orange City reviews every pull request. Automatic checks run first, then our AI agent picks the builds to accept, and a person at Orange City confirms each pick before it's merged.
 
 ## License
 

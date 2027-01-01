@@ -44,6 +44,8 @@ export function makePicture(renderer, scene, camera, asked) {
   return {
     get level() { return level }, set level(v) { level = v },
     get scale() { return scale },
+    /** The closest thing the camera can see. Further out is steadier from the air, where thin layers on the ground would flicker. */
+    near(v) { if (camera.near !== v) { camera.near = v; camera.updateProjectionMatrix(); lens.near.value = v } },
     resize(a, b, ratio) { w = a; h = b; base = ratio; size() },
     /** Call once a frame with the real time since the last one, in seconds. */
     pace(s) {
