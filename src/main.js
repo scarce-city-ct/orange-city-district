@@ -8,6 +8,7 @@ import { makeTester } from './tester.js'
 import { makeSky, timeOf, TIMES } from './sky.js'
 import { makePicture } from './picture.js'
 import { dress } from './surface.js'
+import { makeStreet } from './street.js'
 import { BIKE, makeBike } from './bike.js'
 import { makeFrogs } from './frogs.js'
 import { frogs as hidden } from '../frogs/frogs.json'
@@ -55,9 +56,7 @@ Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, n
 scene.add(sun, sun.target, fill)
 const sky = makeSky(scene, renderer, { sun, fill })
 
-// Street, then one instanced draw each for the lots and drop pads. The park draws its own ground.
-const street = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), dress(new THREE.MeshStandardMaterial({ color: '#69656c', roughness: .95 }), 'asphalt'))
-street.rotation.x = -Math.PI / 2; street.receiveShadow = true; scene.add(street)
+// One instanced draw each for the lots and drop pads. They stay dry, and the street under them is in street.js. The park draws its own ground.
 const flat = (count, color, y, kind) => {
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dress(new THREE.MeshStandardMaterial({ color, roughness: .9 }), kind), count)
   m.receiveShadow = true; m.position.y = y; m.frustumCulled = false; scene.add(m); return m
@@ -71,11 +70,14 @@ frames.forEach((f, i) => {
 })
 
 // Every build can ask for lights, but the city only ever runs a few. They go to the nearest ones and fade as they change hands.
-const lamps = Array.from({ length: picture.level === 'high' ? 6 : 4 }, () => { const l = new THREE.PointLight('#fff', 0, 10); scene.add(l); return { l, for: null, next: null } }), spot = new THREE.Vector3()
+const GLOBE = new THREE.Color('#ffc470'), lamps = Array.from({ length: picture.level === 'high' ? 6 : 4 }, () => { const l = new THREE.PointLight('#fff', 0, 10); scene.add(l); return { l, for: null, next: null } }), spot = new THREE.Vector3()
 function lend() {
   const near = []
   for (const b of live.values()) for (const q of b?.lights ?? []) { q.o.getWorldPosition(spot); near.push([Math.hypot(spot.x - player.x, spot.z - player.z) - q.reach, q]) }
   const want = new Set(near.sort((a, b) => a[0] - b[0]).slice(0, lamps.length).map(n => n[1]))
+  // Puddles mirror the nearest lights. Each one fades out before it's far enough to be swapped for another.
+  const seen = [...near.map(([, q]) => { q.o.getWorldPosition(spot); return { x: spot.x, y: spot.y, z: spot.z, color: q.color, power: q.power } }), ...garden.lamps.map(l => ({ x: l.x, y: l.y, z: l.z, color: GLOBE, power: 30 }))]
+  street.glows(picture.level === 'high' ? [] : seen.map(g => ({ ...g, far: Math.hypot(g.x - player.x, g.z - player.z) })).filter(g => g.far < 70).sort((a, b) => a.far - b.far).slice(0, 8).map(g => ({ ...g, power: g.power * (1 - THREE.MathUtils.smoothstep(g.far, 45, 70)) })))
   for (const a of lamps) { if (want.has(a.for)) { a.next = a.for; want.delete(a.for) } else a.next = null }
   for (const q of want) { const a = lamps.find(a => !a.next); if (a) a.next = q }
 }
@@ -90,6 +92,14 @@ function fade(dt) {
 
 const player = { x: 0, y: 0, z: 0 }
 const garden = makePark(scene, { district, squares, frames, width, height, built, camera, player, level: picture.level })
+const street = makeStreet(scene, { skip: [lots, pads, ...garden.small], planted: garden.planted })
+/** How much of the mirrored city to show: all of it beside a street, and none deep in the park or high up, where you couldn't see it. */
+function mirrored() {
+  const high = 1 - THREE.MathUtils.smoothstep(camera.position.y, 20, 34); if (!high) return 0
+  for (const d of [3, 12, 28, 50, 80]) for (const a of [-.55, -.28, 0, .28, .55]) { const i = parcelAt(player.x - Math.sin(player.yaw + a) * d, player.z - Math.cos(player.yaw + a) * d); if (i < 0 || !park.has(i)) return high }
+  return 0
+}
+picture.wet(street, mirrored)
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
 const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }]]), LOAD = 110, DROP = 140
 let sounds
@@ -269,7 +279,7 @@ addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Obj
 $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
 
 // The time of day, from the menu or the address: ?time=morning, dusk or night.
-function setTime(name) { picture.look(sky.set(name)); $('time').value = name; shadeX = NaN }
+function setTime(name) { const T = sky.set(name); picture.look(T); street.sky(T.air); $('time').value = name; shadeX = NaN }
 $('time').append(...Object.entries(TIMES).map(([k, T]) => new Option(T.label, k)))
 $('time').addEventListener('change', e => { setTime(e.target.value); canvas.focus() })
 
@@ -316,7 +326,7 @@ function draw(t, dt) {
   if (bike.on) bike.follow(t, dt, camera, (x, y, z) => !inside(x, y, z, .25, .3)); else { camera.position.set(player.x, player.y + 1.68, player.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ') }
   const step = bike.on ? 12 : 4, sx = Math.round(player.x / step) * step, sz = Math.round(player.z / step) * step // Moves in steps, so shadow edges don't crawl.
   sun.target.position.set(sx, 0, sz); sun.position.set(sx + sky.at.x * 90, sky.at.y * 90, sz + sky.at.z * 90); sky.dome.position.set(player.x, 0, player.z)
-  street.position.set(player.x, 0, player.z)
+  street.tick(t, player)
   let stirred = false
   for (const b of live.values()) if (b) { b.tick(t, dt); if (b.stirred) stirred = true }
   if (garden.stirred) stirred = true
@@ -327,4 +337,4 @@ function draw(t, dt) {
   fade(dt)
   picture.render(t)
 }
-Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, setTime } }) // For previews and tests.
+Object.assign(globalThis, { district: { player, live, frames, garden, renderer, picture, bike, ride, pond, setTime, street } }) // For previews and tests.

@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const LEVELS = ['low', 'mid', 'high'], VERT = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
-/** One step easier on a slow device. Extras go before sharpness: first the high level, then contact shadows. */
+/** One step easier on a slow device. Extras go before sharpness: first the high level with its mirrored streets, then contact shadows. */
 export const easier = s => s.level === 'high' ? { ...s, level: 'mid' } : s.level === 'mid' && s.contact ? { ...s, contact: false } : s.scale > .75 ? { ...s, scale: s.scale - .14 } : s.level === 'mid' ? { ...s, level: 'low' } : s.scale > .5 ? { ...s, scale: s.scale - .12 } : s
 const shader = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false })
 const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float near, far;
@@ -13,6 +13,7 @@ const DEPTH = `uniform highp sampler2D tDepth; uniform mat4 inv; uniform float n
   vec3 pos(vec2 p){ float d = texture2D(tDepth, p).x; vec4 q = inv * vec4(vec3(p, d) * 2. - 1., 1.); return q.xyz / q.w; }`
 
 export function makePicture(renderer, scene, camera, asked) {
+  let street, mirrored = () => 0
   const phone = matchMedia('(pointer: coarse)').matches
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))
   const modest = phone || /Intel|Iris|UHD|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu)
@@ -43,13 +44,15 @@ export function makePicture(renderer, scene, camera, asked) {
       c = clamp((c + (a + b + l + r) * k) / (1. + 4. * k), 0., 1.); vec2 q = v - .5; c *= 1. - dot(q, q) * .28;
       c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + time, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(c, 1.); }`))
 
-  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y) }
+  const size = () => { const r = base * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); const  x = Math.max(2, Math.round(w * r)), y = Math.max(2, Math.round(h * r)); beauty.setSize(x, y); done.setSize(x, y); bloom.setSize(x >> 1, y >> 1); const k = level === 'high' ? 2 : 3, a = Math.ceil(x / k), b = Math.ceil(y / k); shade.setSize(a, b); mix.material.uniforms.size.value.set(a, b); for (const q of Object.values(ao)) q.material.uniforms.size.value.set(a, b); last.material.uniforms.size.value.set(x, y); street?.resize(x, y) }
   let sum = 0, seen = 0, rest = 1.5, exposure = [1, 1]
   return {
     get level() { return level }, set level(v) { level = v; size() },
     get scale() { return scale },
     /** The closest thing the camera can see. Further out is steadier from the air, where thin layers on the ground would flicker. */
     near(v) { if (camera.near !== v) { camera.near = v; camera.updateProjectionMatrix(); lens.near.value = v } },
+    /** The wet street, and a function saying how much it should mirror from where you stand. Only high draws the mirror. */
+    wet(s, show) { street = s; mirrored = show; size() },
     /** Sets how bright the picture is and how far bright things glow, for the time of day. */
     look(T) { exposure = T.exposure; mix.material.uniforms.toneMappingExposure.value = 1.72 * exposure[0]; [bloom.strength, bloom.radius, bloom.threshold] = T.bloom },
     /** Runs `fn` with the best picture this city can draw, then puts the visitor's own level back. */
@@ -66,8 +69,11 @@ export function makePicture(renderer, scene, camera, asked) {
       ({ level, scale, contact } = easier({ level, scale, contact })); size()
     },
     render(t) {
+      if (level !== 'high') street?.reflect(renderer, camera, 0)
       if (level === 'low') { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86 * exposure[1]; renderer.setRenderTarget(null); return renderer.render(scene, camera) }
-      renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(beauty); renderer.clear(); renderer.render(scene, camera)
+      renderer.toneMapping = THREE.NoToneMapping
+      if (level === 'high') street?.reflect(renderer, camera, mirrored())
+      renderer.setRenderTarget(beauty); renderer.clear(); renderer.render(scene, camera)
       const deep = level === 'high' || contact
       if (deep) { const q = ao[level]; q.material.uniforms.proj.value = .5 / Math.tan(camera.fov * Math.PI / 360); renderer.setRenderTarget(shade); q.render(renderer) }
       bloom.render(renderer, null, beauty, 0, false)

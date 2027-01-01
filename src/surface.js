@@ -6,7 +6,7 @@ const lerp = (a, b, t) => a + (b - a) * t, fract = v => v - Math.floor(v), sat =
 const hash = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453)
 /** Seamless noise: x and y run 0 to 1, with n cells across. */
 const noise = (x, y, n, s = 0) => { x *= n; y *= n; const i = Math.floor(x), j = Math.floor(y), f = step(0, 1, x - i), g = step(0, 1, y - j), h = (a, b) => hash((a % n + n) % n + s * 17, (b % n + n) % n + s * 31); return lerp(lerp(h(i, j), h(i + 1, j), f), lerp(h(i, j + 1), h(i + 1, j + 1), f), g) }
-const fbm = (x, y, n, o = 4, s = 0) => { let v = 0, a = .5; for (let i = 0; i < o; i++) { v += a * noise(x, y, n << i, s + i); a *= .5 } return v / (1 - .5 ** o) }
+export const fbm = (x, y, n, o = 4, s = 0) => { let v = 0, a = .5; for (let i = 0; i < o; i++) { v += a * noise(x, y, n << i, s + i); a *= .5 } return v / (1 - .5 ** o) }
 const grain = (x, y) => hash(Math.floor(x * N), Math.floor(y * N))
 const pebbles = (x, y, n) => { let d = 9, id = 0; const X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const p = (i + a + n) % n, q = (j + b + n) % n, e = Math.hypot(i + a + .2 + .6 * hash(p, q) - X, j + b + .2 + .6 * hash(q + 9, p) - Y); if (e < d) { d = e; id = hash(p + 3, q + 5) } } return [d, id] }
 /** Rows of blocks: returns distance to the joint in cells, and a number for the block. */
