@@ -10,6 +10,7 @@
     "build": "vite build",
     "new": "node tools/new-parcel.mjs",
     "check": "node tools/check.mjs",
+    "share": "node tools/share.mjs",
     "test": "node --test tests/*.test.mjs",
     "district": "node tools/make-district.mjs"
   },

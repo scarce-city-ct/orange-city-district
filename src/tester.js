@@ -3,9 +3,9 @@
 import starter from '../parcels/_template/parcel.json'
 import { checkFiles } from './check.js'
 import { LIMITS } from './parcel.js'
+import { fetchShared, readFrom } from './shared.js'
 
 const $ = id => document.getElementById(id), KEEP = /(^parcel\.json|\.glb|\.mp3)$/i
-const REPO = 'orange-city-district'
 
 export function makeTester({ query, portals, build, show, stand, views, photos, resume }) {
   let folder, stamp = '', timer
@@ -32,7 +32,7 @@ export function makeTester({ query, portals, build, show, stand, views, photos, 
       if (r.problems.length > 12) box.append(el('p', `And ${r.problems.length - 12} more.`))
       box.append(el('button', 'Copy for my agent', { onclick: async e => { await navigator.clipboard.writeText(`The Orange City check found these problems with my build:\n${r.problems.map(p => `- ${p}`).join('\n')}`); e.target.textContent = 'Copied' } }))
     }
-    $('notice').hidden = !(ok && from); if (from) $('notice').textContent = `Preview of ${from}'s build. Not reviewed, and not part of the city.`
+    $('notice').hidden = !(ok && from); if (from) $('notice').textContent = `${r.p?.name ?? 'A build'} by ${from}. A preview, not reviewed and not part of the city.`
     return ok
   }
   const problem = text => { const box = $('result'); box.hidden = false; box.className = 'bad'; box.replaceChildren(el('strong', text)) }
@@ -90,16 +90,14 @@ export function makeTester({ query, portals, build, show, stand, views, photos, 
   if (query.has('test') || location.hash === '#test') open(true)
 
   // ?from=name or ?from=name@branch opens a build straight from that person's copy on GitHub.
-  const [, who, branch = 'main'] = /^([a-z0-9-]{1,39})(?:@([\w./-]{1,80}))?$/i.exec(query.get('from') ?? '') ?? []
-  if (who) (async () => {
-    open(true); $('result').hidden = false; $('result').className = ''; $('result').replaceChildren(el('p', `Loading ${who}'s build from GitHub`))
-    const base = `https://raw.githubusercontent.com/${who}/${REPO}/${branch.split('/').map(encodeURIComponent).join('/')}/open/${who.toLowerCase()}/`
-    const get = async f => { const r = await fetch(base + f); if (!r.ok) throw Error(f); return new Uint8Array(await r.arrayBuffer()) }
+  const from = readFrom(query.get('from'))
+  if (from) (async () => {
+    // You land in front of the plot straight away, so it's clear where the build will appear.
+    stand('Street'); $('notice').hidden = false; $('notice').textContent = `Loading ${from.who}'s build`
+    const get = async (url, name) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw Error(name); return new Uint8Array(await r.arrayBuffer()) }
     try {
-      const files = new Map([['parcel.json', await get('parcel.json')]]); let p = {}; try { p = JSON.parse(new TextDecoder().decode(files.get('parcel.json'))) } catch { /* reported by the check */ }
-      const names = new Set([...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.sounds) ? p.sounds : [])].map(m => m?.file).filter(f => typeof f === 'string' && /^[a-z0-9][a-z0-9_-]{0,40}\.(glb|mp3)$/.test(f)))
-      for (const f of [...names].slice(0, 14)) files.set(f, await get(f))
-      test(files, { from: who })
-    } catch (e) { problem(`Couldn't load ${e.message} from ${who}'s copy on GitHub. Is it pushed, and is the copy public?`) }
+      const ok = test(await fetchShared(from, get), { from: from.who })
+      if (ok) { stand('Street'); open(false) } else { open(true); $('notice').hidden = false; $('notice').textContent = `${from.who}'s build doesn't pass the check yet` }
+    } catch (e) { $('notice').hidden = true; open(true); problem(`Couldn't load ${e.message} from ${from.who}'s copy on GitHub, branch ${from.branch}. Is it pushed, and is the copy public?`) }
   })()
 }

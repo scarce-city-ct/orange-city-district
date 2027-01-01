@@ -42,6 +42,7 @@
   #shots{display:block;width:100%;border-radius:7px;margin-bottom:10px}
   #drop{position:fixed;inset:12px;border:3px dashed #ff9a3c;border-radius:14px;background:#17131cb3;display:grid;place-items:center;font-size:24px;font-weight:650;pointer-events:none}
   #notice{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#ff9a3c;color:#1d1206;font-weight:600;border-radius:7px;padding:6px 14px;max-width:calc(100vw - 64px);text-align:center}
+  @media (min-width:701px){#notice{bottom:52px}}
   @media (max-width:700px){#keys{display:none} .hud{top:68px} #tools{left:16px;justify-content:flex-end;gap:6px;flex-wrap:wrap} #go{max-width:96px} #go,#test{padding:9px 11px}} #test{white-space:nowrap}
   #cover{position:fixed;inset:0;display:grid;place-items:center;background:#f7931a;color:#000;font-size:22px;font-weight:700;transition:opacity .45s;pointer-events:none}
   #fps{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:6px 12px;font-size:13px;white-space:nowrap}
