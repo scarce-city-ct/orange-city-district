@@ -76,7 +76,7 @@ Once you hold a parcel, edit `parcels/<your number>/` and open a pull request fr
 
 After the merge, we comment on your pull request with how to reach us privately, and you send us a Bitcoin Ordinals address there. Use a fresh address, and never post it on GitHub.
 
-**We will never ask you for a payment, a wallet connection, a signature or a seed phrase.** Anyone who does is not us.
+**We will never ask you for a payment or a seed phrase.** Anyone who does is not us.
 
 ## What to expect
 
