@@ -59,8 +59,40 @@ for s in (-1,1):
     for dx,dy,dz,q in ((0,3,0,1.9),(.55,2.5,.3,1.3),(-.5,2.6,-.35,1.4)): part('sphere',[s*7.9+dx,dy,7.1+dz],[q]*3,'#4f8f5c',surface='fabric',solid=False)
 part('box',[0,5.05,9.75],[6.4,1.1,.28],dark,surface='panel',metal=.5,rough=.4,solid=False)
 for s in (-1,1): part('box',[s*3.35,2.8,9.75],[.3,5.6,.34],dark,surface='panel',metal=.5,rough=.4); part('box',[s*3.15,2.8,9.9],[.06,5.1,.06],orange,glow=2.6,solid=False)
-d={'version':1,'parcel':'open','name':'The Mempool','about':'Transactions drift up through the tower and settle into the next block at the top. Take a seat at the bar and watch them go.','builder':'OrangeCity','credits':'An example build by Orange City','ground':'#3d4068','parts':P,
- 'lights':[{'at':[0,3,0],'color':'#ffa24a','power':120,'reach':15},{'at':[0,12,0],'color':'#ff8a2a','power':90,'reach':17},{'at':[0,21,0],'color':'#ff8a2a','power':90,'reach':17},{'at':[0,32,5.5],'color':'#ffb066','power':60,'reach':20},{'at':[0,4,9],'color':'#ffb066','power':60,'reach':11},{'at':[0,2.2,-7],'color':'#7fc8ff','power':60,'reach':12}],
+# ---- the square around the tower, out to the edge of a 58 m plot ----
+def line(cx,cz,r,color,g,n,y=.11,w=.16):
+    # a thin ring of light, made of short straight pieces
+    for k in range(n):
+        a=2*math.pi*(k+.5)/n; part('box',[cx+r*math.cos(a),y,cz+r*math.sin(a)],[w,.05,2*r*math.sin(math.pi/n)*1.02],color,glow=g,turn=[0,-math.degrees(a),0],solid=False)
+ring='#54587f'; slab='#3a3e6b'; green='#4f8f5c'
+part('cylinder',[0,.04,0],[56,.08,56],ring,surface='stone',rough=.6); line(0,0,27.6,orange,1.5,64); line(0,0,11.9,blue,1.2,36,w=.1)
+# the chain: mined blocks lead from the street to the tower, each a little fuller than the last
+for i in range(5):
+    for s in (-1,1):
+        x,z=s*(4.9+i*.55),14.2+i*2.9; w=1.9; fill=(5-i)/5
+        part('box',[x,.5,z],[w,.84,w],slab,surface='panel',metal=.45,rough=.4); part('box',[x,.95+fill*.75,z],[w*.8,fill*1.5,w*.8],['#ff7a12','#ff8c1e','#ff9a30','#ff6a10','#ff7a12'][i],glow=R(.55+.1*i),solid=False)
+        for a in (-1,1):
+            for b in (-1,1): part('box',[x+a*w*.46,1.75,z+b*w*.46],[.07,1.7,.07],pale,metal=.9,rough=.2,solid=False)
+        part('box',[x,2.62,z],[w,.08,w],pale,metal=.9,rough=.2,solid=False)
+        if i<4: part('box',[x+s*.28,.34,z+1.45],[.34,.22,1.1],amber,glow=.9,solid=False)
+for i in range(12): part('box',[0,.1,13.4+i*1.28],[3.4,.03,.14],amber,glow=1.5,solid=False)
+# still water on both sides, with stepping stones and light under the edge
+for s in (-1,1):
+    part('cylinder',[s*18.4,.2,2],[12.4,.34,12.4],slab,surface='stone'); part('cylinder',[s*18.4,.385,2],[11.5,.04,11.5],'#1c3f6e',metal=.85,rough=.06,solid=False); line(s*18.4,2,6.02,blue,1.4,28,y=.4,w=.12)
+    for k in range(7):
+        a=rad(k*51+20); q=.9+.5*(k%3); part('box',[s*18.4+3.4*math.cos(a),.5+q/2+.35*(k%2),2+3.4*math.sin(a)],[q]*3,random.choice(['#ff7a12','#ff9a30','#ff5f10']),glow=R(random.uniform(.5,1)),turn=[0,k*23,0],motion={'type':'bob','speed':R(.25+.06*k),'amount':.5},solid=False)
+# six tall fins stand round the back like a broken ring, so the square feels held
+for k in range(7):
+    a=rad(200+k*23.4); r=25.4; h=7.5+5.5*math.sin(math.pi*k/6)
+    part('box',[r*math.cos(a),h/2,-r*math.sin(-a)],[1.5,h,.55],dark,surface='panel',metal=.5,rough=.4,turn=[0,-math.degrees(a)+90,0]); part('box',[(r-.3)*math.cos(a),h/2,(r-.3)*math.sin(a)],[.1,h-.4,.1],orange if k%2 else blue,glow=1.6,solid=False)
+# planting and seats
+for k,(a,r) in enumerate([(52,23),(128,23),(25,25.2),(155,25.2),(-12,25),(192,25),(-38,23.6),(218,23.6)]):
+    x,z=r*math.cos(rad(a)),r*math.sin(rad(a)); part('cylinder',[x,.42,z],[3,.72,3],steel,surface='concrete'); part('cylinder',[x,2,z],[.26,2.6,.26],'#6a4b36',surface='bark')
+    for dx,dy,dz,q in ((0,4.1,0,2.9),(.9,3.4,.4,2),(-.8,3.5,-.5,2.1),(.1,5.1,.1,1.9)): part('sphere',[x+dx,dy,z+dz],[q]*3,green if k%2 else '#5c9a4f',surface='fabric',solid=False)
+for s in (-1,1):
+    for z in (-8,11.5): part('box',[s*12.6,.46,z],[3.4,.14,.8],'#8a5f3e',surface='wood'); part('box',[s*12.6,.22,z],[2.8,.36,.5],slab,surface='concrete')
+d={'version':1,'parcel':'open','name':'The Mempool','about':'Transactions drift up through the tower and settle into the next block at the top. Mined blocks line the way in. Take a seat at the bar and watch them go.','builder':'OrangeCity','credits':'An example build by Orange City','ground':'#3d4068','parts':P,
+ 'lights':[{'at':[0,3,0],'color':'#ffa24a','power':120,'reach':15},{'at':[0,12,0],'color':'#ff8a2a','power':90,'reach':17},{'at':[0,21,0],'color':'#ff8a2a','power':90,'reach':17},{'at':[0,32,5.5],'color':'#ffb066','power':60,'reach':20},{'at':[0,4,9],'color':'#ffb066','power':60,'reach':11},{'at':[0,2.2,-7],'color':'#7fc8ff','power':60,'reach':12},{'at':[18.4,3,2],'color':'#ff9a40','power':90,'reach':14},{'at':[-18.4,3,2],'color':'#ff9a40','power':90,'reach':14},{'at':[0,3,20],'color':'#ffb066','power':80,'reach':13}],
  'signs':[{'text':'THE MEMPOOL','at':[0,5.05,9.92],'turn':0,'height':.62,'color':'#ffe2bd'}],
  'interactions':[{'at':[0,1.4,-4],'reach':3.4,'prompt':'Ask the bar','action':'say','text':'Small ones, big ones, all waiting for the same ride. Next block should be along in about ten minutes.'}]}
 for o in (os.path.join(os.path.dirname(os.path.abspath(__file__)),'parcel.json'),):

@@ -122,12 +122,12 @@ test('the park is one piece, and every gate is on its edge', () => {
   const turned = new Set(turnedParcels(squares, district.park))
   assert(turned.has(1312) && !turned.has(499)); assert(![...turned].some(i => park.has(i)))
 })
-test('an open call build fits every parcel a builder can pick', () => {
+test('a new build fits every parcel a builder can pick', () => {
   const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
-  assert.equal(open, 26)
+  assert.equal(open, 58)
   const pick = openParcels(squares, district.park)
-  assert.equal(pick.length, 634)
-  for (const i of pick) { assert(parcelFrame(squares[i]).build >= open); assert(!district.park.includes(i)) }
+  assert.equal(pick.length, 34)
+  for (const i of pick) { assert.equal(parcelFrame(squares[i]).build, open); assert(!district.park.includes(i)) }
 })
 test('the browser and the command line give the same answer', () => {
   const p = base(); p.parcel = 'open'; const go = q => checkFiles(new Map([['parcel.json', new TextEncoder().encode(JSON.stringify(q))]]), 'open', 26).problems
@@ -142,19 +142,19 @@ test('every surface a builder can pick exists, and others are refused', () => {
   assert.match(problems(p => { p.parts[0].surface = 'gold' }), /surface must be one of/)
 })
 
-test('a build at the 600-part limit still draws in a few calls', async () => {
+test('a build at the 1,000-part limit still draws in a few calls', async () => {
   const { buildParcel } = await import('../src/build.js'), { SURFACES } = await import('../src/surface.js')
-  const parts = Array.from({ length: 600 }, (_, i) => ({ shape: ['box', 'cylinder', 'sphere'][i % 3], at: [i % 20, 1, i / 40], size: [1, 1, 1], color: '#aabbcc', surface: SURFACES[i % SURFACES.length], ...(i === 0 ? { id: 'door' } : i === 1 ? { opacity: .5 } : i === 2 ? { motion: { type: 'spin' } } : i % 50 === 0 ? { glow: 2 } : {}) }))
+  const parts = Array.from({ length: 1000 }, (_, i) => ({ shape: ['box', 'cylinder', 'sphere'][i % 3], at: [i % 20, 1, i / 40], size: [1, 1, 1], color: '#aabbcc', surface: SURFACES[i % SURFACES.length], ...(i === 0 ? { id: 'door' } : i === 1 ? { opacity: .5 } : i === 2 ? { motion: { type: 'spin' } } : i % 50 === 0 ? { glow: 2 } : {}) }))
   const b = buildParcel({ parcel: 1, parts }, () => ''), meshes = []; b.root.traverse(o => o.isMesh && meshes.push(o))
   assert.ok(meshes.length <= SURFACES.length + 4, `${meshes.length} meshes`)
-  assert.equal(b.solids.length, 600)
+  assert.equal(b.solids.length, 1000)
 })
-test('the example build passes every check', () => { const p = JSON.parse(readFileSync(new URL('../examples/mempool/parcel.json', import.meta.url))); assert.deepEqual(checkParcel(p, 'open', 26, []), []) })
+test('the example build passes every check', () => { const p = JSON.parse(readFileSync(new URL('../examples/mempool/parcel.json', import.meta.url))); assert.deepEqual(checkParcel(p, 'open', 58, []), []) })
 test('the README, terms and agent instructions tell builders the same rules', () => {
   const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
   for (const f of ['README.md', 'TERMS.md', 'AGENTS.md']) {
     const s = read(f)
-    assert.match(s, /January 10, 2027/, `${f}: deadline`); assert.match(s, /AI agent[^.]* picks? the/, `${f}: who picks`); assert.match(s, /a person (at Orange City|there) confirms each pick/, `${f}: who confirms`); assert.match(s, /3 days/, `${f}: time to choose`); assert.match(s, /available/, `${f}: which parcels`)
-    assert.doesNotMatch(s, /first 21|21 favou?rites|\bgift|free parcel/i, `${f}: old plan`)
+    assert.doesNotMatch(s, /January/, `${f}: no deadline`); assert.match(s, /\b34\b|within 150 m/, `${f}: how many`); assert.match(s, /invit/i, `${f}: by invitation`); assert.match(s, /AI agent[^.]* picks? the/, `${f}: who picks`); assert.match(s, /a person (at Orange City|there) confirms each pick/, `${f}: who confirms`); assert.match(s, /3 days/, `${f}: time to choose`); assert.match(s, /available/, `${f}: which parcels`)
+    assert.doesNotMatch(s, /first 21|21 favou?rites|\bgift|free parcel|26 x 26|\b634\b|anyone can send/i, `${f}: old plan`)
   }
 })

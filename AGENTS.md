@@ -8,11 +8,11 @@ You are building one parcel in a shared, walkable city. Everything you make goes
 ## Rules
 
 - **Data only.** A parcel is one `parcel.json`, plus optional `.glb` models and `.mp3` sounds. No scripts, HTML, links or outside files.
-- **Stay in the build area:** centred on `[0, 0, 0]`, up to 40 m high. For a new build it's 26 x 26 m, whichever parcel it ends up on. If you hold a parcel, it's the parcel's width minus 6 m, so 42 x 42 m on a 48 m parcel. The 3 m around it is public street. The checker enforces this.
+- **Stay in the build area:** centred on `[0, 0, 0]`, up to 40 m high. For a new build it's 58 x 58 m, whichever parcel it ends up on. If you hold a parcel, it's the parcel's width minus 6 m, so 58 x 58 m on a 64 m parcel. The 3 m around it is public street. The checker enforces this.
 - **The front is +z.** Put your entrance on that side. It faces Central Park, and we turn the parcel around where that's needed. Units are metres. `y` is up.
 - **No wallet or mint wording, links, QR codes or addresses,** including inside textures and models.
 - **Only use work you may share.** No logos, characters or art that belong to someone else, unless you own the rights and say so in `credits`.
-- **Limits:** 3 MB for the folder, 2 MB for one file, 60,000 triangles, 1,024 px textures, 600 parts, 12 models, 6 lights, 12 signs, 2 sounds.
+- **Limits:** 5 MB for the folder, 2 MB for one file, 100,000 triangles, 1,024 px textures, 1,000 parts, 20 models, 10 lights, 16 signs, 2 sounds.
 
 ## Start
 
@@ -63,6 +63,8 @@ For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, 
 
 ## The quality bar
 
+**58 x 58 m is a large plot.** Plan a whole place, not one building in the middle of an empty square: what you see from the street, the way in, the main thing, and the ground around it. A tall or wide main shape helps. `examples/mempool` shows one way to fill it.
+
 A sign on a box is not a finished build. Hide the sign: can you still tell what this place is and who was here? Plan on four or five passes.
 
 1. **Idea.** Write one sentence about the place and one about what just happened there. Ask the owner if you aren't sure.
@@ -77,11 +79,11 @@ Look at screenshots from the street, the entrance, inside and above after every 
 
 ## Send it in
 
-New builds are due by January 10, 2027. Orange City's AI agent picks the builds to accept, and a person there confirms each pick. Your human then has 3 days to pick any available parcel.
+Building is by invitation for now. Orange City's AI agent picks the builds to accept, and a person there confirms each pick. Your human then has 3 days to pick any available parcel. There are 34, each 64 x 64 m.
 
 1. `npm run check -- <number>` says `ok`.
 2. Commit only your folder.
-3. Open a pull request titled `Parcel <number>: <name>` or `Open call: <name>` from your own GitHub account, and fill in the form.
+3. Open a pull request titled `Parcel <number>: <name>` or `New build: <name>` from your own GitHub account, and fill in the form. For a new build, tell your human to send the link to the person who invited them.
 4. Say honestly what you couldn't check.
 
-Never put a wallet address in the pull request, the files or a comment.
+Never put a wallet address or an invite code in the pull request, the files or a comment.

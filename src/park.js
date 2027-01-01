@@ -88,7 +88,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
         a *= mix(.3, .06, smoothstep(2., 75., d)); normal = normalize(mat3(viewMatrix) * vec3(a.x, 1., a.y)); }`) }
   add(blob(0, .06), surf)
   const { barkMat, heartMat, leafMat, wind } = foliage()
-  const parts = { rock: [], pad: [], bloom: [], tuft: [], petalA: [], petalB: [], bench: [], lamp: [], globe: [], oak: [], poplar: [], citrus: [] }
+  const parts = { rock: [], pad: [], bloom: [], tuft: [], petalA: [], petalB: [], bench: [], lamp: [], globe: [], oak: [], poplar: [], citrus: [], hedge: [] }
   const put = (list, x, z, { y = 0, s = 1, sy = s, turn = hash(x, z) * 6.28, tint } = {}) => list.push({ x, y, z, s, sy, turn, tint })
   for (let i = 0; i < 230; i++) { const a = i / 230 * Math.PI * 2 + hash(i) * .02; if (Math.abs(Math.cos(a)) < .055) continue; const [x, z] = edge(a, -.4 + hash(i, 1) * 1.6); put(parts.rock, x, z, { y: .02, s: .35 + hash(i, 2) ** 2 * .75 }) }
   for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; if (Math.abs(Math.cos(a)) < .2) continue; put(parts.rock, LAKE.x + Math.cos(a) * (ISLAND - .2), LAKE.z + Math.sin(a) * (ISLAND - .2), { y: .05, s: .4 + hash(i, 5) * .6 }) }
@@ -115,8 +115,43 @@ export function makePark(scene, { district, squares, frames, width, height, buil
     add(mergeGeometries(wood), dress(std({ color: '#a87b52' }), 'wood', { scale: 1.3 }), { cast: true }); add(mergeGeometries(rail), dress(std({ color: '#6b442b' }), 'bark', { scale: .6 }), { cast: true })
   }
 
+  // Pocket parks: a few of the smallest parcels beside the park, each a 10 m garden with its own idea. The 3 m around it stays street.
+  const solids = [], pockets = (district.pockets ?? []).map(([i, kind, name]) => ({ i, kind, name, ...frames[i] })), pocketGrass = [], jets = new THREE.Group()
+  { const H = 5, grounds = [], curbs = [], walks = [], pools = [], stone = [], box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), wall = (x, z, hx, hz, h = .5) => solids.push({ at: [x, h, z], half: [hx, h, hz], on: true })
+    const post = (x, z, r, h = 5) => solids.push({ at: [x, h / 2, z], half: [r, h / 2, r], on: true })
+    for (const { cx, cz, dir, kind } of pockets) {
+      // (a, b) inside a pocket: a runs across, b towards the gate, which faces the park.
+      const at = (a, b) => [cx + a * dir, cz + b * dir], seat = (a, b, face) => { const [x, z] = at(a, b); put(parts.bench, x, z, { turn: face + (dir < 0 ? Math.PI : 0) }); solids.push({ at: [x, .3, z], half: [.8, .3, .8], on: true }) }, light = (a, b) => { const [x, z] = at(a, b); put(parts.lamp, x, z); put(parts.globe, x, z, { y: 3.9 }); post(x, z, .12, 4) }
+      const plant = (list, a, b, s, r) => { const [x, z] = at(a, b); put(list, x, z, { s, tint: hash(x, z) }); post(x, z, r) }, bloom = (a, b, n) => { for (let k = 0; k < n; k++) { const [x, z] = at(a + (hash(k, a + 9) - .5) * 1.9, b + (hash(b + 7, k) - .5) * 1.1); put(k % 3 ? parts.petalA : parts.petalB, x, z, { y: .02, s: .8 + hash(k, 3) * .5 }) } }
+      const g = new THREE.PlaneGeometry(H * 2, H * 2, 6, 6).rotateX(-Math.PI / 2).translate(cx, .022, cz), p = g.attributes.position, col = [], uv = [], c = new THREE.Color(); for (let k = 0; k < p.count; k++) { lawn(c, p.getX(k), p.getZ(k)); col.push(c.r, c.g, c.b); uv.push(p.getX(k) / 3.2, p.getZ(k) / 3.2) }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); grounds.push(g)
+      for (const s of [-1, 1]) { curbs.push(box(.24, .16, H * 2 + .24, cx + s * H, .08, cz), box(H - 1.25, .16, .24, cx + s * (H + 1.25) / 2, .08, cz + dir * H)) } curbs.push(box(H * 2, .16, .24, cx, .08, cz - dir * H))
+      const round = { fountain: 2.9, pond: 0, reading: 1.7, oranges: 1.5, poplars: 1.9 }[kind], to = kind === 'pond' ? 1.9 : 0
+      walks.push(new THREE.PlaneGeometry(2.1, H + .1 - to).rotateX(-Math.PI / 2).translate(cx, .034, cz + dir * (H + .1 + to) / 2)); if (round) walks.push(disc(cx, cz, round, .037))
+      pocketGrass.push({ cx, cz, dir, H, round, to, pond: kind === 'pond' })
+      // Hedges on the three closed sides, low enough to look over and tall enough to hide something small.
+      for (let k = -1; k <= 1; k++) { const [x, z] = at(k * 3, -H + .55); put(parts.hedge, x, z, { y: .02, s: 1, turn: 0 }); wall(x, z, 1.45, .32) }
+      for (const s of [-1, 1]) for (const b of [-2.1, .9]) { const [x, z] = at(s * (H - .55), b); put(parts.hedge, x, z, { y: .02, s: 1, turn: Math.PI / 2 }); wall(x, z, .32, 1.45) }
+      if (kind === 'fountain') {
+        stone.push(new THREE.CylinderGeometry(1.6, 1.68, .5, 40, 1, true).translate(cx, .25, cz), new THREE.RingGeometry(1.36, 1.62, 40).rotateX(-Math.PI / 2).translate(cx, .5, cz), new THREE.CylinderGeometry(1.37, 1.37, .5, 40, 1, true).scale(-1, 1, 1).translate(cx, .26, cz), new THREE.CylinderGeometry(.16, .24, 1.15, 20).translate(cx, .6, cz), new THREE.CylinderGeometry(.62, .2, .22, 28).translate(cx, 1.25, cz)); pools.push(disc(cx, cz, 1.4, .36), disc(cx, cz, .54, 1.365))
+        solids.push({ at: [cx, .25, cz], half: [1.35, .25, 1.35], on: true }, { at: [cx, .9, cz], half: [.3, .6, .3], on: true })
+        const wet = new THREE.MeshStandardMaterial({ color: '#dfeeff', transparent: true, opacity: .42, roughness: .05, metalness: .1, depthWrite: false })
+        const arcs = []; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, pts = range(0, 8, 1).map(j => { const t = j / 8, r = .06 + t * .92; return new THREE.Vector3(Math.cos(a) * r, 1.38 + 1.9 * t * (1 - t) * 1.1 - t * t * 1.02, Math.sin(a) * r) }); arcs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, .022, 5)) }
+        arcs.push(new THREE.CylinderGeometry(.03, .06, .55, 8).translate(0, 1.62, 0)); const o = new THREE.Mesh(mergeGeometries(arcs), wet); o.position.set(cx, 0, cz); jets.add(o)
+        seat(-3.4, 2.6, .85); seat(3.4, 2.6, -.85); light(-3.9, 4.1); bloom(-2.9, -3.1, 7); bloom(2.9, -3.1, 7)
+      } else if (kind === 'pond') {
+        const pts = range(0, 47, 1).map(k => { const a = k / 48 * 6.283, r = 2.25 + .32 * Math.sin(a * 2 + 1) + .2 * Math.sin(a * 3); return [Math.cos(a) * r * 1.25, Math.sin(a) * r * .88 - .7] }), shape = e => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a * e, -(b + .7) * e + .7)))).rotateX(-Math.PI / 2)
+        pools.push(shape(1).applyMatrix4(new THREE.Matrix4().makeRotationY(dir < 0 ? Math.PI : 0)).translate(cx, .05, cz)); pts.forEach(([a, b], k) => { if (k % 2) return; const [x, z] = at(a * 1.05, (b + .7) * 1.08 - .7); put(parts.rock, x, z, { y: .02, s: .22 + hash(k, 8) * .22 }) })
+        for (let k = 0; k < 11; k++) { const a = hash(k, 51) * 6.283, r = Math.sqrt(hash(k, 52)) * 1.5, [x, z] = at(Math.cos(a) * r * 1.3, Math.sin(a) * r * .8 - .7); put(parts.pad, x, z, { y: .07 + k * .0015, s: .2 + hash(k, 53) * .22, sy: 1 }); if (k % 3 === 0) put(parts.bloom, x, z, { y: .08, s: .34 }) }
+        solids.push({ at: [cx, .2, cz - dir * .7], half: [2.3, .32, 1.7], on: true }); seat(3.1, 3.4, -2.6); light(-3.9, 4.1); plant(parts.poplar, -3.5, -3.3, .62, .3); bloom(2.9, -3.6, 8)
+      } else if (kind === 'reading') { plant(parts.oak, -2.6, -2.4, .82, .4); seat(-2.5, .9, 1.57); seat(2.6, -.2, -1.57); light(3.9, 3.9); bloom(2.8, -3.2, 9); bloom(-2.6, 3.5, 5) }
+      else if (kind === 'oranges') { for (const [a, b] of [[-2.9, -2.7], [2.9, -2.7], [-2.9, 2.5], [2.9, 2.5]]) plant(parts.citrus, a, b, .86 + hash(a, b) * .1, .28); seat(0, -2.9, 0); light(3.95, 4.15) }
+      else { for (const [a, b, s] of [[-3.1, -3.1, .74], [0, -3.3, .86], [3.1, -3.1, .7]]) plant(parts.poplar, a, b, s, .32); for (const [a, b, s] of [[.25, .1, .85], [-.75, -.35, .5], [.9, -.6, .38]]) { const [x, z] = at(a, b); put(parts.rock, x, z, { y: .05, s }) } { const [x, z] = at(0, 0); solids.push({ at: [x, .35, z], half: [.75, .35, .6], on: true }) } seat(-2.9, 1.9, 1.9); bloom(2.9, 2.6, 9) }
+    }
+    if (pockets.length) { add(mergeGeometries(grounds), std({ vertexColors: true, map: turf() })); add(mergeGeometries(walks), dress(std({ color: '#cdb494' }), 'gravel')); add(mergeGeometries(curbs), dress(std({ color: '#a8998a' }), 'stone', { scale: .5 }), { cast: true }); if (stone.length) add(mergeGeometries(stone), dress(std({ color: '#b9ac9c' }), 'stone', { scale: .5 }), { cast: true }); if (pools.length) add(mergeGeometries(pools.map(g => g.toNonIndexed())), surf); scene.add(jets) } }
+
   // Trees: thick woods at both ends, open lawn in the middle, an orchard in the east.
-  const solids = [], clear = (x, z, r, trunk) => !(trunk > 1 && x > 922 && x < 998 && z > 612 && z < 712) && inPark(x, z, r) && !inLake(x, z, r + 1) && !nearBuild(x, z, r) && pathGap(x, z) > trunk
+  const clear = (x, z, r, trunk) => !(trunk > 1 && x > 922 && x < 998 && z > 612 && z < 712) && inPark(x, z, r) && !inLake(x, z, r + 1) && !nearBuild(x, z, r) && pathGap(x, z) > trunk
   const trunk = (x, z, r, h = 5) => solids.push({ at: [x, h / 2, z], half: [r, h / 2, r], on: true })
   const ORCHARD = [1052, 640, 1190, 712]
   for (let x = ORCHARD[0]; x < ORCHARD[2]; x += 8) for (let z = ORCHARD[1]; z < ORCHARD[3]; z += 8) if (clear(x, z, 3, 1.6)) { put(parts.citrus, x, z, { s: .9 + hash(x, z) * .25 }); trunk(x, z, .3) }
@@ -145,7 +180,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
     rock: [boulder(), dress(std({ color: '#a59a8c' }), 'concrete', { scale: .5 }), true],
     pad: [new THREE.CircleGeometry(1, 14, .25, 5.85).rotateX(-Math.PI / 2), std({ color: '#5f9a4a', side: THREE.DoubleSide }), false],
     bloom: [petals('#ffe3ef', .55, .2), leaf, false], tuft: [tuft(), leaf, false], petalA: [flower('#ff8a2a'), leaf, false], petalB: [flower('#fff1d6'), leaf, false],
-    bench: [bench(), leaf, true], lamp: [lamp(), leaf, true], globe: [new THREE.SphereGeometry(.26, 14, 10), new THREE.MeshStandardMaterial({ color: '#fff0cf', emissive: '#ffc470', emissiveIntensity: 1.6 }), false],
+    hedge: [hedge(), [heartMat, leafMat], true], bench: [bench(), leaf, true], lamp: [lamp(), leaf, true], globe: [new THREE.SphereGeometry(.26, 14, 10), new THREE.MeshStandardMaterial({ color: '#fff0cf', emissive: '#ffc470', emissiveIntensity: 1.6 }), false],
   }
   // Instances are grouped in 96 m tiles, so tiles you can't see cost nothing. Small plants stop drawing a short way off.
   const tiles = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tone = new THREE.Color()
@@ -154,7 +189,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
     for (const list of by.values()) {
       const o = new THREE.InstancedMesh(geo, mat, list.length); o.castShadow = cast; o.receiveShadow = true
       list.forEach((p, i) => { o.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.turn), new THREE.Vector3(p.s, p.sy, p.s))); if (mat === leaf && name !== 'bench' && name !== 'lamp') o.setColorAt(i, tone.setHSL(.1 + (p.tint ?? .5) * .12, .25, .74 + hash(p.x, p.z) * .22)) })
-      o.computeBoundingSphere(); scene.add(o); tiles.push({ o, far: ['tuft', 'petalA', 'petalB', 'bloom', 'pad'].includes(name) ? 95 : name === 'rock' || name === 'bench' ? 220 : 520 })
+      o.computeBoundingSphere(); scene.add(o); tiles.push({ o, far: ['tuft', 'petalA', 'petalB', 'bloom', 'pad'].includes(name) ? 95 : name === 'rock' || name === 'bench' || name === 'hedge' ? 220 : 520 })
     }
   }
 
@@ -199,14 +234,17 @@ export function makePark(scene, { district, squares, frames, width, height, buil
   for (const [x, z] of heads) { pen.beginPath(); pen.arc(x, z, 7.6, 0, 7); pen.fill() }
   pen.beginPath(); for (let i = 0; i <= 120; i++) { const [x, z] = edge(i / 120 * Math.PI * 2, 2); i ? pen.lineTo(x, z) : pen.moveTo(x, z) } pen.fill()
   pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(LAKE.x, LAKE.z, ISLAND - 1.8, 0, 7); pen.fill(); pen.lineWidth = 3; pen.beginPath(); pen.arc(LAKE.x, LAKE.z, 5.6, 0, 7); pen.stroke(); pen.fillStyle = '#000'; pen.fillRect(LAKE.x - 2.6, LAKE.z - ISLAND, 5.2, ISLAND * 2)
+  for (const { cx, cz, dir, H, round, to, pond } of pocketGrass) { pen.fillStyle = '#fff'; pen.fillRect(cx - H + .5, cz - H + .5, H * 2 - 1, H * 2 - 1); pen.fillStyle = '#000'; pen.fillRect(cx - 1.3, Math.min(cz + dir * to, cz + dir * H), 2.6, H - to); if (round) { pen.beginPath(); pen.arc(cx, cz, round + .25, 0, 7); pen.fill() } if (pond) { pen.beginPath(); pen.ellipse(cx, cz - dir * .7, 3.5, 2.5, 0, 0, 7); pen.fill() } }
   const ink = pen.getImageData(0, 0, plan.width, plan.height).data, grassy = (x, z) => { const a = Math.floor((x - X0) * 2), b = Math.floor((z - Z0) * 2); return a >= 0 && b >= 0 && a < plan.width && b < plan.height && ink[(b * plan.width + a) * 4] > 200 }
   const blades = grass(scene, { player, grassy, lawn, wind, level, lift: (x, z) => onIsland(x, z) ? .44 : .01 })
 
   solids.push({ at: [LAKE.x, 3, LAKE.z], half: [1, 3, 1], on: true })
   for (const s of [-1, 1]) for (const e of [-1, 1]) { const L = reach(s) - DECK.from; solids.push({ at: [LAKE.x + e * (DECK.half + .05), 1.6, LAKE.z + s * (DECK.from + L / 2)], half: [.08, 1.6, L / 2], on: true }) }
   const onDeck = (x, z) => Math.abs(x - LAKE.x) <= DECK.half + .2 ? arch(Math.abs(z - LAKE.z), Math.sign(z - LAKE.z)) : -1
+  const lily = new THREE.Mesh(kinds.pad[0], kinds.pad[1]); lily.visible = false; lily.receiveShadow = true; scene.add(lily) // One pad big enough to sit on.
   let last = -9, moved = true
   return {
+    pockets, get benches() { return parts.bench }, pad(x, z, s) { lily.position.set(x, .095, z); lily.scale.set(s, 1, s); lily.visible = true },
     paths, counts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])), solids,
     interactions: [{ at: [LAKE.x, 1.8, LAKE.z + 1.4], reach: 3, prompt: 'Look at the first tree', action: 'say', text: `The first tree. An orange lights up each time a build joins the city. ${lit ? `${lit} ${lit === 1 ? 'is' : 'are'} lit so far.` : 'None are lit yet.'}` }],
     /** The lake stops you, unless you're on a bridge or the island. */
@@ -215,7 +253,7 @@ export function makePark(scene, { district, squares, frames, width, height, buil
     /** True once when the trees near you have changed, so their shadows need drawing again. */
     get stirred() { const s = moved; moved = false; return s },
     tick(t) {
-      flow.value = t; wind.value = t; blades.follow(t); if (sortTrees()) moved = true
+      flow.value = t; wind.value = t; jets.children.forEach(o => { const k = 1 + .035 * Math.sin(t * 5.3) + .02 * Math.sin(t * 11); o.scale.set(k, 1, k) }); blades.follow(t); if (sortTrees()) moved = true
       if (t - last < .3) return; last = t
       for (const { o, far } of tiles) o.visible = o.boundingSphere.center.distanceTo(camera.position) - o.boundingSphere.radius < far
     },
@@ -254,6 +292,8 @@ function grow(bark, balls, { lite = false, cards = 26, size = 1.25, green = '#7d
 const oak = lite => grow([paint(pole(.4, .24, 3.8, 0, 0, 0, 9), '#8d7460', .1), paint(new THREE.CylinderGeometry(.1, .17, 2.2, 6).translate(0, 1.1, 0).rotateZ(-.75).translate(.1, 2.7, 0), '#8d7460', .1), paint(new THREE.CylinderGeometry(.09, .16, 2, 6).translate(0, 1, 0).rotateZ(.8).rotateY(.6).translate(-.1, 2.9, 0), '#8d7460', .1)], [[2.4, 0, 5.2, 0], [1.75, 1.7, 4.5, .5], [1.7, -1.5, 4.7, -.6], [1.5, .1, 6.8, .3], [1.3, -.3, 4.4, 1.6], [1.3, .5, 4.6, -1.7]], { lite, cards: 34 })
 const poplar = lite => grow([paint(pole(.3, .2, 2, 0, 0, 0, 8), '#8d7a68', .1)], [[1.2, 0, 3, 0, 1.5], [1.15, .1, 5.3, 0, 1.6], [.85, 0, 7.6, 0, 1.7]], { lite, cards: 92, size: .95, green: '#719c46', dark: '#456a34' })
 const citrus = lite => grow([paint(pole(.24, .17, 1.9, 0, 0, 0, 8), '#8d7460', .1)], [[1.55, 0, 3, 0, .9], [1.05, .8, 2.55, .5], [1, -.7, 2.6, -.5]], { lite, cards: 74, size: .85, green: '#5f9c40', dark: '#38682f', fruit: range2(lite ? 8 : 15).map(i => { const a = i * 2.4, y = 2.05 + (i % 5) * .45, r = 1.86 * Math.sqrt(Math.max(.2, 1 - ((y - 2.95) / 1.8) ** 2)); return paint(new THREE.IcosahedronGeometry(lite ? .21 : .17, lite ? 0 : 1).translate(Math.cos(a) * r, y, Math.sin(a) * r), '#ff8316') }) })
+/** A clipped hedge, 3 m long. */
+const hedge = () => grow([], range2(7).map(i => [.46, (i - 3) * .42, .4, (i % 2 - .5) * .08, .98]), { lite: true, cards: 1700, size: .19, green: '#7aa548', dark: '#4d7a39' })
 const boulder = () => { const g = lump(1, 0, 0, 0, .62, 5, 2); g.deleteAttribute('uv'); g.scale(1, 1, .85); g.computeVertexNormals(); return g }
 const range2 = n => Array.from({ length: n }, (_, i) => i)
 const petals = (color, r, h) => join(range2(6).map(i => paint(new THREE.ConeGeometry(r * .32, r, 4).rotateX(.9).translate(0, h, r * .35).rotateY(i * 1.047), color, .1)))

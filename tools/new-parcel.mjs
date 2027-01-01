@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npm run new -- <parcel number> <your handle>      starts an invited parcel from the starter building
-// npm run new -- open <your GitHub username>        starts an open call build
+// npm run new -- open <your GitHub username>        starts a new build
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
