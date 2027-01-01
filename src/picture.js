@@ -92,7 +92,7 @@ export function makePicture(renderer, scene, camera, asked) {
     render(t) {
       // Every level draws the city in the same way, so changing level never makes the browser rebuild its shaders.
       const low = level === 'low', from = low ? plain : beauty, u = mix.material.uniforms
-      renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(from); renderer.clear(); renderer.render(scene, camera); u.tMap.value = from.texture
+      renderer.toneMapping = THREE.NoToneMapping; street?.reflect(renderer, camera, level === 'high' ? mirrored() : 0); renderer.setRenderTarget(from); renderer.clear(); renderer.render(scene, camera); u.tMap.value = from.texture
       if (low) { u.on.value = 0; renderer.setRenderTarget(null); return mix.render(renderer) }
       const deep = level === 'high' || contact
       if (deep) { const q = ao[level]; q.material.uniforms.proj.value = .5 / Math.tan(camera.fov * Math.PI / 360); renderer.setRenderTarget(shade); q.render(renderer) }
