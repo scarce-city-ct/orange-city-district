@@ -13,7 +13,7 @@
   #prompt,#said{position:fixed;left:50%;transform:translateX(-50%);background:#17131ce6;border:1px solid #ff9a3c;border-radius:8px;padding:8px 14px;max-width:calc(100vw - 64px)}
   #prompt{bottom:96px} #said{bottom:148px;border-color:#6d6172}
   #keys{position:fixed;left:16px;bottom:16px;color:#d9cdbf;font-size:13px;text-shadow:0 1px 3px #000}
-  #use{position:fixed;right:20px;bottom:104px;width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
+  #use{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(28px,env(safe-area-inset-bottom)) + 76px);width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
   #found{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap}
   #frog{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:12px;padding:16px 18px}
   #frog header{display:flex;align-items:center;gap:10px;font-weight:650} #frog-dot{width:12px;height:12px;border-radius:50%;flex:none} #frog-count{margin-left:auto;font-weight:400;font-size:13px;color:#d9cdbf}
@@ -22,9 +22,13 @@
   #frog-asks{display:flex;flex-wrap:wrap;gap:8px} #frog-asks button{font:inherit;font-weight:600;padding:8px 13px 8px 9px;border-radius:7px;border:1px solid #6d6172;background:none;color:inherit;cursor:pointer} #frog-asks button:hover,#frog-asks button:focus-visible{border-color:#ff9a3c;outline:none} #frog-asks .done{color:#b8abb0}
   #frog-asks kbd{display:inline-block;min-width:20px;margin-right:8px;border-radius:5px;background:#3a3140;color:#f6efe6;font:600 12px/20px system-ui,sans-serif;text-align:center}
   @media (max-width:700px){#found{top:auto;bottom:16px;left:16px;transform:none} #frog{bottom:16px} #frog-asks button{flex:1 1 calc(50% - 8px);padding:10px} #frog-asks kbd{display:none}} @media (pointer:coarse){#frog-asks kbd{display:none}}
-  body:has(#frog:not([hidden])) :is(#ride,#rise,#use,#keys,#found){display:none}
-  #ride,#rise{position:fixed;right:20px;bottom:28px;min-width:64px;height:64px;padding:0 16px;border-radius:32px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;font:inherit;font-weight:600;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
-  #rise{bottom:104px} #ride:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  body:has(#frog:not([hidden])) :is(#ride,#rise,#use,#keys,#found,#how,#going){display:none}
+  #ride,#rise{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));min-width:64px;height:64px;padding:0 16px;border-radius:32px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;font:inherit;font-weight:600;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  #rise{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 76px)} #ride:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;box-sizing:border-box;border-radius:50%;background:#17131c7a;border:2px solid #ff9a3c80;pointer-events:none}
+  #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ff9a3ce0;box-shadow:0 3px 12px #0008}
+  #going{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;font:inherit;font-weight:600}
+  #how{display:none;position:fixed;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 148px);transform:translateX(-50%);background:#17131ce6;border:1px solid #ff9a3c80;border-radius:20px;padding:8px 16px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none} @media (pointer:coarse){#how{display:block}}
   #leave{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 64px));background:#17131cf5;border:1px solid #ff9a3c;border-radius:10px;padding:20px}
   #leave h2{margin:0 0 4px;font-size:18px} #leave p{margin:0 0 16px;color:#d9cdbf}
   #leave a,#leave button{display:inline-block;font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid #ff9a3c;margin-right:8px;text-decoration:none;cursor:pointer}
@@ -60,6 +64,9 @@
 <section id="frog" aria-labelledby="frog-name" hidden><header><i id="frog-dot"></i><span id="frog-name"></span><span id="frog-count"></span></header><p id="frog-you"></p><div id="frog-says" role="status"><p id="frog-words" aria-hidden="true"></p></div><div id="frog-asks"></div></section>
 <div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike</div>
 <div id="leave" role="dialog" aria-labelledby="leave-where" hidden><h2 id="leave-where"></h2><p id="leave-host"></p><a id="leave-go" target="_blank" rel="noopener noreferrer">Go</a><button id="leave-stay">Stay here</button></div>
+<div id="stick" aria-hidden="true" hidden><i id="knob"></i></div>
+<button id="going" hidden>Running. Tap to stop</button>
+<div id="how">Left thumb to move, right thumb to look</div>
 <button id="use" hidden>Use</button>
 <button id="ride">Bike</button><button id="rise" hidden>Up</button>
 <div id="tools">
