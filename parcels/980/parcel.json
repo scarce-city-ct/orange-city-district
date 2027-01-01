@@ -192,8 +192,7 @@
     {"at": [17.8, 7.7, 16], "color": "#ffe6c0", "power": 200, "reach": 30}
   ],
   "signs": [
-    {"text": "THE FLYER", "at": [-10.0, 2.06, 0], "turn": 90, "height": 0.5, "color": "#ffe2b0"},
-    {"text": "FOR PEPEFLYERS", "at": [-10.0, 1.6, 0], "turn": 90, "height": 0.3, "color": "#ffe2b0"}
+    {"text": "FLYE PEPE", "at": [-10.0, 1.85, 0], "turn": 90, "height": 0.62, "color": "#ffe2b0"}
   ],
   "sounds": [
     {"id": "swish", "file": "swish.mp3", "at": [9, 3, 0], "reach": 26, "volume": 0.8, "loop": false}
