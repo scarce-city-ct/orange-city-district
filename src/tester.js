@@ -2,6 +2,7 @@
 // Files come from a folder on this computer, from pasted text, or from someone's copy of the repo on GitHub.
 import starter from '../parcels/_template/parcel.json'
 import { checkFiles } from './check.js'
+import { LIMITS } from './parcel.js'
 
 const $ = id => document.getElementById(id), KEEP = /(^parcel\.json|\.glb|\.mp3)$/i
 const REPO = 'orange-city-district'
@@ -20,7 +21,7 @@ export function makeTester({ query, portals, build, show, stand, views, photos, 
     box.hidden = false; box.className = ok ? 'ok' : 'bad'; box.replaceChildren()
     if (ok) {
       show(r.p, new Map([...files].filter(([n]) => n !== 'parcel.json')))
-      box.append(el('strong', 'Passes every check'), el('p', `${r.triangles.toLocaleString('en')} of 60,000 triangles, ${(r.bytes / 1e6).toFixed(1)} of 3 MB.${folder ? ' It updates here whenever you save.' : ''}`))
+      box.append(el('strong', 'Passes every check'), el('p', `${r.triangles.toLocaleString('en')} of ${LIMITS.triangles.toLocaleString('en')} triangles, ${(r.bytes / 1e6).toFixed(1)} of ${LIMITS.folderBytes / 1e6} MB.${folder ? ' It updates here whenever you save.' : ''}`))
       for (const v of views) box.append(el('button', v, { onclick: () => stand(v) }))
       box.append(el('br'), el('button', 'Walk around', { className: 'main', onclick: () => { stand('Street'); if (innerWidth < 700) open(false); else resume() } }), el('button', 'Save photos', { onclick: async e => {
         e.target.disabled = true; const url = URL.createObjectURL(await photos()); const img = $('shots') ?? box.appendChild(el('img', '', { id: 'shots', alt: 'Four views of this build' })); if (img.src) URL.revokeObjectURL(img.src); img.src = url; Object.assign(el('a', ''), { href: url, download: 'my-build.png' }).click(); e.target.disabled = false } }))

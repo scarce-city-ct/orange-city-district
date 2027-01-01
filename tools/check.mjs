@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks parcels. Reads files only: it never runs anything a contributor wrote.
 //   npm run check -- 21                     check one parcel
-//   npm run check -- open/yourname          check an open call build
+//   npm run check -- open/yourname          check a new build
 //   npm run check                           check everything
 //   node tools/check.mjs --pr <dir> --changed <file> --author <login>     used on pull requests
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'

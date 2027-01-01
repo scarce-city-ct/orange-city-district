@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import district from '../district/district.json'
 import { portals } from '../district/portals.json'
-import { EDGE, expandSides, LOT, openParcels, OPEN_SIDE, pack, PAD, parcelFrame, turnedParcels } from './layout.js'
+import { EDGE, expandSides, LOT, openParcels, pack, PAD, parcelFrame, turnedParcels } from './layout.js'
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
@@ -20,10 +20,10 @@ const frogUrls = Object.fromEntries(Object.entries(import.meta.glob('../frogs/*.
 const query = new URLSearchParams(location.search)
 const { squares, width, height } = pack(expandSides(district))
 const park = new Set(district.park), canPick = new Set(openParcels(squares, district.park)), turned = new Set(turnedParcels(squares, district.park))
-// An open call build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
+// A new build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
 const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
 const pocket = new Map((district.pockets ?? []).map(([i, , name]) => [i, name]))
-const open = district.gates.filter(i => squares[i].s === OPEN_SIDE && !built.has(i)), TRY = open.find(i => !turned.has(i) && facesPark(i)) ?? open.find(facesPark) ?? open[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const lakeside = i => Math.hypot(squares[i].x + squares[i].s / 2 - 53, squares[i].y + squares[i].s / 2 - 39), open = [...canPick].filter(i => !built.has(i)).sort((a, b) => lakeside(a) - lakeside(b)), TRY = open.find(i => !turned.has(i) && facesPark(i)) ?? open.find(facesPark) ?? open[0] ?? 0, tried = query.get('open')?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 // `trial` is a build someone is testing in this browser. Its files never leave their computer.
 let trial
@@ -224,7 +224,7 @@ function label() {
   where = i; const p = live.get(i)?.p
   if (p) live.get(i).told = true
   $('name').textContent = i < 0 ? 'Edge of the district' : p ? p.name : park.has(i) ? 'Central Park' : pocket.get(i) ?? `Parcel ${i}`
-  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'Open call' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : pocket.has(i) ? 'A pocket park. Public space' : canPick.has(i) ? 'Available. Yours to pick if our AI agent accepts your build' : 'Not available yet'
+  $('by').textContent = i < 0 ? '' : p ? `${p.parcel === 'open' ? 'New build' : `Parcel ${i}`}, built by ${p.builder}` : park.has(i) ? 'Public space' : pocket.has(i) ? 'A pocket park. Public space' : canPick.has(i) ? 'Available to invited builders' : 'Not available yet'
   $('about').textContent = p?.about ?? ''
 }
 
@@ -232,8 +232,8 @@ function label() {
 const drop = i => { const b = live.get(i); if (b) { sounds?.remove(b); b.dispose() } live.delete(i) }
 const VIEWS = { Street: [0, 1.7, 21, 0, 4], Entrance: [3, 1.7, 9, 14, 2], Above: [20, 17, 24, 38, -30], Behind: [-18, 7, -22, 218, -12] }
 function stand(name) {
-  const f = frames[TRY], [x, y, z, yaw, pitch] = VIEWS[name], r = Math.PI / 180; bike.stop(); signs()
-  Object.assign(player, { x: f.cx + x * f.dir, y: name === 'Street' || name === 'Entrance' ? 0 : y, z: f.cz + z * f.dir, yaw: yaw * r + (f.dir < 0 ? Math.PI : 0), pitch: pitch * r, fall: 0, fixed: name === 'Above' || name === 'Behind' })
+  const f = frames[TRY], [a, y, c, yaw, pitch] = VIEWS[name], wide = Math.max(1, f.size / 32 * .84), x = a * wide, z = c * (name === 'Entrance' ? 1 : wide), r = Math.PI / 180; bike.stop(); signs()
+  Object.assign(player, { x: f.cx + x * f.dir, y: name === 'Street' || name === 'Entrance' ? 0 : y * wide, z: f.cz + z * f.dir, yaw: yaw * r + (f.dir < 0 ? Math.PI : 0), pitch: pitch * r, fall: 0, fixed: name === 'Above' || name === 'Behind' })
 }
 makeTester({
   query, portals, build: frames[TRY].build,

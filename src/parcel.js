@@ -3,8 +3,8 @@
 import { MAX_HEIGHT } from './layout.js'
 
 export const LIMITS = {
-  parts: 600, models: 12, lights: 6, signs: 12, sounds: 2, interactions: 12,
-  folderBytes: 3_000_000, fileBytes: 2_000_000, triangles: 60_000, textures: 1024,
+  parts: 1000, models: 20, lights: 10, signs: 16, sounds: 2, interactions: 12,
+  folderBytes: 5_000_000, fileBytes: 2_000_000, triangles: 100_000, textures: 1024,
   text: 60, about: 280,
 }
 export const SHAPES = ['box', 'cylinder', 'cone', 'sphere', 'torus', 'plane']
@@ -83,7 +83,7 @@ export function checkParcel(p, index, build, files = [], portals = {}) {
 
   keys(p, 'root', 'parcel.json')
   if (p.version !== 1) bad('version', 'must be 1')
-  if (p.parcel !== index) bad('parcel', index === 'open' ? 'must be "open" for an open call build' : `must be ${index}, the same as the folder`)
+  if (p.parcel !== index) bad('parcel', index === 'open' ? 'must be "open" for a new build' : `must be ${index}, the same as the folder`)
   text(p.name, 40, 'name')
   text(p.about, LIMITS.about, 'about')
   text(p.credits, 600, 'credits', false)

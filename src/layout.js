@@ -2,7 +2,8 @@
 // a square whose side comes from the transaction's total output (log scale), packed in block order.
 
 export const LOT = 16        // metres per map unit, the side of the smallest parcel
-export const OPEN_SIDE = 2   // open call builds are made for a parcel this many units wide
+export const OPEN_SIDE = 4   // new builds are made for a parcel this many units wide
+export const OPEN_NEAR = 150 // and no further than this from the park, in metres
 export const EDGE = 3        // public edge on every side of a parcel, in metres
 export const PAD = 3         // side of the clear drop pad in the middle of the front edge, in metres
 export const MAX_HEIGHT = 40 // metres
@@ -40,10 +41,10 @@ export function expandSides({ parcelCount, sides }) {
   return all
 }
 
-/** Parcels a new build can go on: outside the park and wide enough for the standard brief. */
+/** Parcels a new build can go on: every one of the standard size that's close to the park. They're all the same, so a build fits any of them. */
 export function openParcels(squares, park) {
-  const held = new Set(park)
-  return squares.map((q, i) => i).filter(i => !held.has(i) && squares[i].s >= OPEN_SIDE)
+  const held = new Set(park), far = q => Math.min(...park.map(i => { const p = squares[i]; return Math.hypot(Math.max(0, p.x - q.x - q.s, q.x - p.x - p.s), Math.max(0, p.y - q.y - q.s, q.y - p.y - p.s)) })) * LOT
+  return squares.map((q, i) => i).filter(i => !held.has(i) && squares[i].s === OPEN_SIDE && far(squares[i]) <= OPEN_NEAR)
 }
 
 /** Parcels turned half way round so that their front (+z) looks towards the park: everything south of it. */

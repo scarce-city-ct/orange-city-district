@@ -4,7 +4,7 @@ A walkable city on a Bitcoin block, built by the people who own its parcels.
 
 In Bitmap, a block is a district and each transaction in it is a parcel. Here, every parcel is a square in a shared city, 16 to 112 m wide. Owners design what stands on their parcel and send it in as a pull request. Once it's approved, it's part of the city.
 
-> **Status: phase 1.** We're taking builds. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
+> **Status: phase 1.** Building is by invitation for now. The district is 912219.bitmap: 4,133 parcels around a 621-parcel Central Park.
 
 ## This is an experiment
 
@@ -14,17 +14,17 @@ We have ideas about where this goes, and we're keeping an open mind. What people
 
 ## Build it, own it
 
-Anyone can send in a build. If our AI agent accepts it, you pick your parcel and it's yours. There's nothing to buy.
+Our first builders are invited, and each of them builds on a large parcel. If our AI agent accepts your build, you pick your parcel and it's yours. There's nothing to buy.
 
 The rules, in short:
 
 - **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
-- **Which parcel you get:** any available one. First accepted, first to pick, and you have 3 days to choose.
-- **Deadline:** January 10, 2027.
+- **Which parcel you get:** any available one. There are 34, all 64 x 64 m and all within 150 m of Central Park. First accepted, first to pick, and you have 3 days to choose.
+- **What you can build:** up to 58 x 58 m and 40 m high.
 
-**Send yours in by January 10, 2027.** Open your pull request before that day ends where you live. Builds are reviewed as they arrive, so earlier is better.
+**Invited?** When you open your pull request, send the link to the person who invited you, so we know it's yours. Never post your invite code on GitHub. **Not invited yet?** Leave your email at [orange.city](https://orange.city) and we'll tell you when building opens to everyone. Until then we can't review your build.
 
-For something to take apart, [examples/mempool](examples/mempool) is a finished build: a 35 m tower made from nothing but the shapes in AGENTS.md.
+For something to take apart, [examples/mempool](examples/mempool) is a finished build that fills a large parcel: a 35 m tower and the square around it, made from nothing but the shapes in AGENTS.md.
 
 **The easy way, with nothing to install.** Open the city in a browser and press **Test your build**.
 
@@ -46,19 +46,19 @@ Your files stay on your computer until you upload them. Once they're in your for
 
 ### How we review
 
-Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. It picks the ones to accept, and a person at Orange City confirms each pick before it's merged. These are picks, not a contest with a scoring system. We're also inviting some builders directly, and they send in builds the same way. One build per person. Not every build is accepted.
+Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape you'd recognize from the street, detail up close, an easy way in and out, and something worth doing. It picks the ones to accept, and a person at Orange City confirms each pick before it's merged. These are picks, not a contest with a scoring system. One build per person. Not every build is accepted.
 
 ### Picking your parcel
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **When your build is accepted, you pick any available parcel.** 634 parcels outside Central Park are wide enough, and 58 of them are right beside the park. The map at [orange.city](https://orange.city) shows which are available.
+- **When your build is accepted, you pick any available parcel.** There are 34, each 64 x 64 m and within 150 m of Central Park. Nine of them touch it. The map you see after entering your invite code shows which are available.
 - **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
 - **You have 3 days to pick.** After that we choose a good spot for you.
-- **Everyone builds to the same brief: 26 x 26 m.** It fits every one of these parcels. On a larger one your build stands in the middle, and you can extend it later.
+- **Everyone builds to the same brief: 58 x 58 m.** The parcels are identical, so your build fits any of them.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
-The other 2,878 parcels are 16 m wide, too small for this brief. Five of them beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the rest.
+Five of the smallest parcels beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the other parcels yet.
 
 ## Getting around
 
@@ -83,7 +83,7 @@ After the merge, we comment on your pull request with how to reach us privately,
 We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
-- **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 26 x 26 m on a 32 m parcel, 42 x 42 m on a 48 m one.
+- **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 58 x 58 m on a 64 m parcel.
 - **Our current idea for funding the district is artifact drops.** They would happen mainly in Central Park, and could also use that reserved street on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
