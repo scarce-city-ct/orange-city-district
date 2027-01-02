@@ -19,7 +19,7 @@ Our first builders are invited, and each of them builds on a large parcel. If ou
 The rules, in short:
 
 - **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
-- **Which parcel you get:** any available one. We're starting with 21, all 64 x 64 m and close to Central Park. First accepted, first to pick, and you have 3 days to choose.
+- **Which parcel you get:** any available one. We're starting with 21, each 64 or 80 m wide and close to Central Park. First accepted, first to pick, and you have 3 days to choose.
 - **What you can build:** up to 58 x 58 m and 40 m high.
 
 **Invited?** When you open your pull request, send the link to the person who invited you, so we know it's yours. Never post your invite code on GitHub. **Not invited yet?** Leave your email at [orange.city](https://orange.city) and we'll tell you when building opens to everyone. Until then we can't review your build.
@@ -52,10 +52,10 @@ Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape y
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **When your build is accepted, you pick any available parcel.** We're starting with 21, each 64 x 64 m. They're the ones closest to the lake in Central Park, and five of them touch the park. The map you see after entering your invite code shows which are available.
+- **When your build is accepted, you pick any available parcel.** We're starting with 21, all within 150 m of Central Park and gathered around The Flyer, so the first builds are neighbors. Thirteen are 64 x 64 m and eight are 80 x 80 m. Five of them touch the park. The map you see after entering your invite code shows which are available.
 - **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
 - **You have 3 days to pick.** After that we choose a good spot for you.
-- **Everyone builds to the same brief: 58 x 58 m.** The parcels are identical, so your build fits any of them.
+- **Everyone builds to the same brief: 58 x 58 m.** That fits every one of them. If you pick an 80 m parcel, your build stands in the middle and you can extend it to 74 x 74 m later.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
 Five of the smallest parcels beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the other parcels yet.

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import district from '../district/district.json'
 import { portals } from '../district/portals.json'
 import { parcels as residents } from '../district/squatters.json'
-import { EDGE, expandSides, LOT, openParcels, pack, PAD, parcelFrame, turnedParcels } from './layout.js'
+import { EDGE, expandSides, LOT, OPEN_SIDE, openParcels, pack, PAD, parcelFrame, turnedParcels } from './layout.js'
 import { buildParcel } from './build.js'
 import { makePark } from './park.js'
 import { makeTester } from './tester.js'
@@ -33,7 +33,7 @@ const park = new Set(district.park), canPick = new Set(openParcels(squares, dist
 // A new build has no parcel yet, so ?open=<name> tries it on an empty one beside the park.
 const facesPark = i => { const { x, y, s } = squares[i], row = turned.has(i) ? y - 1 : y + s; return district.park.some(j => { const p = squares[j]; return row >= p.y && row < p.y + p.s && x >= p.x && x < p.x + p.s }) }
 const pocket = new Map((district.pockets ?? []).map(([i, , name]) => [i, name]))
-const lakeside = i => Math.hypot(squares[i].x + squares[i].s / 2 - 53, squares[i].y + squares[i].s / 2 - 39), open = [...canPick].filter(i => !built.has(i)).sort((a, b) => lakeside(a) - lakeside(b)), TRY = open.find(i => !turned.has(i) && facesPark(i)) ?? open.find(facesPark) ?? open[0] ?? 0, tried = (query.get('open') ?? document.documentElement.dataset.open)?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
+const lakeside = i => Math.hypot(squares[i].x + squares[i].s / 2 - 53, squares[i].y + squares[i].s / 2 - 39), open = [...canPick].filter(i => !built.has(i)).sort((a, b) => lakeside(a) - lakeside(b)), TRY = open.find(i => !turned.has(i) && facesPark(i) && squares[i].s === OPEN_SIDE) ?? open.find(facesPark) ?? open[0] ?? 0, tried = (query.get('open') ?? document.documentElement.dataset.open)?.toLowerCase(), tryLoad = openDesigns[`../open/${tried}/parcel.json`]
 if (tryLoad) built.set(TRY, tryLoad)
 // `trial` is a build someone is testing in this browser. Its files never leave their computer.
 let trial
@@ -252,7 +252,7 @@ function stand(name) {
   Object.assign(player, { x: f.cx + x * f.dir, y: name === 'Street' || name === 'Entrance' ? 0 : y * wide, z: f.cz + z * f.dir, yaw: yaw * r + (f.dir < 0 ? Math.PI : 0), pitch: pitch * r, fall: 0, fixed: name === 'Above' || name === 'Behind' })
 }
 makeTester({
-  query, portals, build: frames[TRY].build,
+  query, portals, build: OPEN_SIDE * LOT - EDGE * 2,
   show(p, files) {
     for (const u of trial?.urls.values() ?? []) URL.revokeObjectURL(u)
     const again = !!trial; trial = { urls: new Map([...files].map(([n, b]) => [n, URL.createObjectURL(new Blob([b], { type: n.endsWith('.mp3') ? 'audio/mpeg' : 'model/gltf-binary' }))])) }

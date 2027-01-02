@@ -126,8 +126,8 @@ test('a new build fits every parcel a builder can pick', () => {
   const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
   assert.equal(open, 58)
   const pick = openParcels(squares, district.park)
-  assert.equal(pick.length, 21); assert.deepEqual([...pick].sort((a, b) => a - b), [337, 362, 363, 364, 460, 465, 474, 477, 489, 558, 574, 1122, 1332, 1359, 1362, 1363, 1410, 1420, 1437, 1460, 1505])
-  for (const i of pick) { assert.equal(parcelFrame(squares[i]).build, open); assert(!district.park.includes(i)) }
+  assert.equal(pick.length, 21); assert.deepEqual([...pick].sort((a, b) => a - b), [409, 410, 460, 470, 474, 477, 482, 558, 574, 575, 1209, 1310, 1332, 1359, 1362, 1410, 1420, 1424, 1437, 1460, 1505])
+  for (const i of pick) { assert([58, 74].includes(parcelFrame(squares[i]).build) && open === 58); assert(!district.park.includes(i)) }
 })
 test('the browser and the command line give the same answer', () => {
   const p = base(); p.parcel = 'open'; const go = q => checkFiles(new Map([['parcel.json', new TextEncoder().encode(JSON.stringify(q))]]), 'open', 26).problems

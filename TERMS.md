@@ -1,10 +1,10 @@
 # Parcel terms
 
-> **DRAFT 0.6. Not in force.** A lawyer has to review this before any parcel is issued.
+> **DRAFT 0.7. Not in force.** A lawyer has to review this before any parcel is issued.
 
 **1. What a parcel is.** A parcel is an inscription on Bitcoin that names one transaction in the district's block. Holding it gives you the right to propose what stands on the matching square in Orange City's version of the district. It isn't land, a share in Orange City or a claim on its income.
 
-**2. Build it, own it.** Orange City invites people to send in a build, and may open this to everyone later. It accepts or declines each build at its own discretion. Its AI agent reviews builds and picks the ones to accept, and a person at Orange City confirms each pick. A build is accepted once that person confirms it. Each builder whose build is accepted receives one parcel, transferred after the build is approved and merged. Orange City is starting with 21 available parcels, each 64 m wide and close to Central Park. Builders pick from them in the order their builds are accepted. If a builder hasn't picked within 3 days of being told, Orange City may choose for them. Parcels differ in position. Orange City may set a deadline, and may stop accepting builds at any time. Sending one in costs nothing, doesn't guarantee a parcel and creates no obligation on either side. Builds that aren't accepted stay the builder's.
+**2. Build it, own it.** Orange City invites people to send in a build, and may open this to everyone later. It accepts or declines each build at its own discretion. Its AI agent reviews builds and picks the ones to accept, and a person at Orange City confirms each pick. A build is accepted once that person confirms it. Each builder whose build is accepted receives one parcel, transferred after the build is approved and merged. Orange City is starting with 21 available parcels, each 64 or 80 m wide and close to Central Park. Builders pick from them in the order their builds are accepted. If a builder hasn't picked within 3 days of being told, Orange City may choose for them. Parcels differ in position. Orange City may set a deadline, and may stop accepting builds at any time. Sending one in costs nothing, doesn't guarantee a parcel and creates no obligation on either side. Builds that aren't accepted stay the builder's.
 
 **3. Public edge.** The outer 3 m on every side of a parcel is public ground. Nothing may be built there. Orange City may use it at any time for streets, games, events and artifact drops.
 

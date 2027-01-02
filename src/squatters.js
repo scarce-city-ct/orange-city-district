@@ -7,7 +7,7 @@ import { COLORS, squatter, squatterSvg, TALL, WIDE } from './squatter-art.js'
 export const ACROSS = .75
 const CELL = ACROSS / WIDE, DEEP = .035, REACH = 2.4, AWAKE = 14
 /** Shown on a build that has no parcel yet. Its real one appears once the builder has picked. */
-export const SAMPLE = '249af4da5a92683e5c8547218e906942b12769430fde6d42e15c3b018db781fb'
+export const SAMPLE = 'bae3295b22d62592d6f3179dd63a6f2710b47a6a6dd1dab81732036b4981e266'
 const LINES = [
   'I was here before the furniture.', 'I don’t pay rent. I pay attention.', 'You didn’t see me. All right, you saw me.', 'Nobody has asked me to leave yet.',
   'I came with the land.', 'Best wall in the city. Don’t tell the others.', 'I’ve been holding this pose for hours.', 'Shh. The owner thinks I’m a tile.',

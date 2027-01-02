@@ -13,7 +13,7 @@ test('the same transaction always gives the same Squatter, and different ones di
   assert.deepEqual(squatter(SAMPLE), squatter(SAMPLE)); assert.throws(() => squatter('nope'))
   // These three are fixed for good: once Squatters are on Bitcoin, a change here would change what people own.
   const sum = tx => squatter(tx).reduce((n, q) => (n * 31 + q.x * 7 + q.y * 13 + q.size * 17 + Object.keys(COLORS).indexOf(q.color)) >>> 0, 7)
-  assert.deepEqual([SAMPLE, placed[980].tx, 'ab'.repeat(32)].map(sum), [803760205,653395178,341041998])
+  assert.deepEqual(['249af4da5a92683e5c8547218e906942b12769430fde6d42e15c3b018db781fb', placed[980].tx, 'ab'.repeat(32)].map(sum), [803760205,653395178,341041998])
   assert.ok(new Set(some(300).map(t => JSON.stringify(squatter(t)))).size > 290)
 })
 test('every Squatter is mirrored, has two eyes and two feet, stays in its frame and has no overlapping squares', () => {
