@@ -1,6 +1,6 @@
 # Parcel terms
 
-> **DRAFT 0.4. Not in force.** A lawyer has to review this before any parcel is issued.
+> **DRAFT 0.5. Not in force.** A lawyer has to review this before any parcel is issued.
 
 **1. What a parcel is.** A parcel is an inscription on Bitcoin that names one transaction in the district's block. Holding it gives you the right to propose what stands on the matching square in Orange City's version of the district. It isn't land, a share in Orange City or a claim on its income.
 
@@ -10,7 +10,7 @@
 
 **4. Artifact drops.** Orange City may place digital artifacts in Central Park and in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop there. Orange City won't cover or change an approved build to do this, and each placement is temporary. Inside a build, Orange City places an artifact only if the builder or parcel holder has said yes, and they can have it moved or removed at any time. Removing one doesn't affect copies that people already hold. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
 
-**4a. Squatters.** A Squatter is an artifact that Orange City designs from a parcel's Bitcoin transaction. If minting opens for a parcel's Squatter, the builder whose accepted build hosts it receives its first edition, and pays at most the network fee for it. Orange City plans a smaller supply for earlier builds than for later ones, and will publish the supply before minting starts. Once minting of a Squatter has started, its supply limit won't be raised. Before minting opens, Orange City may move a Squatter to another spot inside the same build, after showing the builder. Orange City may decide not to open minting at all.
+**4a. Squatters.** A Squatter is an artifact that Orange City designs from a parcel's Bitcoin transaction. If minting opens for a parcel's Squatter, the builder whose accepted build hosts it receives its first edition, and pays at most the network fee for it. Builds are numbered in the order they're accepted. Each of builds 1 to 10 that hosts a Squatter has a supply of 21 editions for it, counting the first edition. Orange City plans a larger supply for later builds, and will publish each one before minting of it starts. The Squatter at The Flyer, which is Orange City's own parcel, has no supply limit. Builders don't receive a share of mint proceeds or fees. Once minting of a Squatter has started, its supply limit won't be raised. Before minting opens, Orange City may move a Squatter to another spot inside the same build, after showing the builder. Orange City may decide not to open minting at all. The BlockFrogs in the city aren't Squatters, and meeting one gives no right to mint anything.
 
 **5. Your build.** You keep the rights to what you make. You allow Orange City to host, show, copy, adapt for technical reasons and promote it as part of the district, worldwide and without payment, for as long as the district runs. You confirm that you have the right to share everything in it.
 
@@ -24,4 +24,4 @@
 
 **10. Changes.** Orange City can update these terms for new parcels. A change that reduces the rights of existing holders applies to them only if they agree.
 
-**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on parcels given to builders, contest rules for inviting builds, whether the terms bind a buyer on resale, how first editions and planned supply may be described, whether builders share mint proceeds, consumer rules for selling artifacts, and age and country limits.
+**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on parcels given to builders, contest rules for inviting builds, whether the terms bind a buyer on resale, how first editions and supply may be described, consumer rules for selling artifacts, and age and country limits.

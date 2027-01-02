@@ -77,7 +77,7 @@ export function makeSquatters({ player, placed }) {
   const known = Object.keys(placed).map(Number).sort((a, b) => a - b), { found, add } = finds(known), calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const homes = new Set(); let open = null, sound
   const count = () => `${found.size} of ${known.length} found`
-  function pill() { $('squat-found').hidden = !found.size; $('squat-found').textContent = `Squatters: ${count()}`; $('found').hidden = [...$('found').children].every(c => c.hidden) }
+  function pill() { $('found').hidden = !found.size; $('squat-found').textContent = `Squatters: ${count()}` }
   function shelf(now) { $('squat-all').replaceChildren(...known.map(n => { const i = document.createElement('li'); i.className = n === now ? 'now' : ''; i.innerHTML = squatterSvg(placed[n].tx, { size: 44, dark: !found.has(n), label: found.has(n) ? `Squatter ${n}, found` : 'Not found yet' }); return i })) }
   function show({ n, title, where, says, note }) { open = { n }; $('squat').hidden = false; $('squat-name').textContent = title; $('squat-count').textContent = n === undefined ? '' : count(); $('squat-says').textContent = says; $('squat-where').textContent = where; $('squat-note').textContent = note; $('squat-pic').innerHTML = n === undefined ? squatterSvg(SAMPLE, { size: 104 }) : n === null ? '' : squatterSvg(placed[n].tx, { size: 104 }); $('squat-pic').hidden = n === null; $('squat-says').hidden = !says; shelf(n); $('squat-all').hidden = n === undefined }
   const me = {
@@ -102,7 +102,7 @@ export function makeSquatters({ player, placed }) {
         const fresh = n !== undefined && placed[n] && add(n)
         if (!calm) body.cheer()
         if (sound) chime(sound, fresh)
-        placed[n] ? show({ n, title: fresh ? 'You found a Squatter' : `Squatter ${n}`, says: line(tx), where: `It lives in ${b.p.name}, built by ${b.p.builder}.`, note: 'Saved in this browser only.' })
+        placed[n] ? show({ n, title: fresh ? 'You found a Squatter' : `Squatter ${n}`, says: line(tx), where: `It lives in ${b.p.name}, built by ${b.p.builder}.${placed[n].editions === 'open' ? ' This one is for everybody, with no limit.' : ''}`, note: 'Saved in this browser only.' })
           : show({ n: undefined, title: 'This build’s Squatter', says: 'Just a sample of me.', where: 'The real one gets its looks from the parcel you pick.', note: '' })
         open.home = home; pill()
       } }]

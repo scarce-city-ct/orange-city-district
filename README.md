@@ -68,22 +68,22 @@ The street lamps are ours. They stand in the public edge, never in a build area,
 
 Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, put your left thumb anywhere on the left to move, and pull well past the ring to run. Hold a long push for a moment to keep going after you let go. Your right thumb looks around, a tap uses what's in front of you, and the **Bike** and **Up** buttons do the rest. The bike stops at the same walls you do, so there's nothing to add to your build for it.
 
-Eleven BlockFrogs are hiding in and around Central Park. Walk up to one and press **E** to say hi.
+Eleven BlockFrogs live in and around Central Park. Walk up to one and press **E** to chat. They're residents, not something to collect.
 
-Squatters hide inside the builds. Press **E** in front of one to find it. The city remembers your finds in your browser, with no login.
+[Squatters](#squatters) hide inside the builds. Press **E** in front of one to find it. The city remembers your finds in your browser, with no login.
 
-## How the city pays for itself
+## Squatters
 
-Everything here is an experiment. This is the current plan, and it may change.
+Squatters are small orange creatures that have moved into the city. They hide inside builds, one each, and no two parcels have the same one: each is worked out from its parcel's Bitcoin transaction.
 
-- **How we can give parcels to builders now:** the city would fund itself with artifact drops, which are collectibles that visitors find in the city and mint on Bitcoin.
-- **The first ones are Squatters.** They're small orange creatures, one per build. Each parcel's Squatter is unique, worked out from that parcel's Bitcoin transaction.
-- **You choose.** When you send in a build, you say whether you want a Squatter and who picks the spot. If you say no, there won't be one.
-- **What you get out of it:** a reason for people to visit your build and explore all of it, and edition #1 of your own Squatter when minting opens.
-- **Early builds get the scarcest ones.** We plan to give the first builds the smallest supply, and later builds a larger one. We'll publish the numbers before any minting starts.
-- **Today you can only find them.** Minting isn't open and has no date.
+- **Finding them:** look around, walk up to one and press **E**. The one by the court at The Flyer is a good start.
+- **Having one in your build:** when you send in a build, you say whether you want one and who picks the spot. If you say no, there won't be one.
+- **Edition #1 is yours.** When minting opens, the builder gets the first edition of their own Squatter.
+- **Builds 1 to 10 that say yes get 21 editions each,** counting the builder's. Builds are numbered in the order they're accepted. We haven't set the numbers for later builds, but the plan is that they'll be larger.
+- **The Flyer's Squatter has no limit.** It's the one everybody can have.
+- **Today you can only find them.** Minting isn't open and has no date or price yet.
 
-Orange City may also run drops in Central Park and on the public street. They never cover or change your build.
+The BlockFrogs are separate. Meeting one is just a chat, and doesn't let you mint anything.
 
 ## Change your build later
 
@@ -103,7 +103,7 @@ We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
 - **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 58 x 58 m on a 64 m parcel.
-- **The plan for funding the city is artifact drops.** These are collectibles that visitors find in the city and mint. The mint revenue would keep the city running, which is how we can give parcels to builders now. See [How the city pays for itself](#how-the-city-pays-for-itself).
+- **The plan for funding the city is artifact drops,** such as Squatters. These are collectibles that visitors find and mint. Inside a build they're only there if the builder says yes. Orange City may also run them in Central Park and on the public street, where they never cover or change your build. The artifacts' mint proceeds go to Orange City, not to the parcel owner.
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
 The full version is in [TERMS.md](TERMS.md).

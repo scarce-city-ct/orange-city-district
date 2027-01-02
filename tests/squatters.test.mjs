@@ -39,10 +39,11 @@ test('finds are kept in the browser, once each, and bad or old data is ignored',
   kept['orange-city-squatters'] = '{'; assert.equal(finds([5], store).found.size, 0)
   const shut = { getItem() { throw Error() }, setItem() { throw Error() } }; assert.equal(finds([5], shut).add(5), true)
 })
+test('the welcome Squatter at The Flyer has no limit', () => assert.equal(placed[980].editions, 'open'))
 test('the list of Squatters matches the builds', () => {
   const dir = new URL('../parcels/', import.meta.url), has = readdirSync(dir).filter(n => /^\d+$/.test(n)).filter(n => { const q = JSON.parse(readFileSync(new URL(`${n}/parcel.json`, dir))).squatter; return q !== undefined && q !== 'no' })
   assert.deepEqual(Object.keys(placed).sort(), has.sort(), 'each parcel with a Squatter needs its transaction in district/squatters.json')
-  for (const n of has) { assert.match(placed[n].tx, /^[0-9a-f]{64}$/); assert.ok(spotOf(JSON.parse(readFileSync(new URL(`${n}/parcel.json`, dir))), placed[n]), `parcel ${n} has no spot`); assert.ok(line(placed[n].tx)) }
+  for (const n of has) { assert.match(placed[n].tx, /^[0-9a-f]{64}$/); assert.ok(placed[n].editions === 'open' || Number.isInteger(placed[n].editions) && placed[n].editions > 0, `parcel ${n} needs its editions`); assert.ok(spotOf(JSON.parse(readFileSync(new URL(`${n}/parcel.json`, dir))), placed[n]), `parcel ${n} has no spot`); assert.ok(line(placed[n].tx)) }
 })
 test('a Squatter draws in two calls, and its pupils follow you', () => {
   const b = makeBody(SAMPLE), m = b.root.children; assert.equal(m.length, 2); assert.equal(m[1].count, 2)

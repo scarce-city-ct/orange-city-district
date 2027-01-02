@@ -20,7 +20,7 @@ import { makeCourt } from './court.js'
 import { hoopSolids } from './hoop.js'
 import { makeRadar } from './radar.js'
 import { makeSquatters } from './squatters.js'
-import { frogs as hidden } from '../frogs/frogs.json'
+import { frogs as residentFrogs } from '../frogs/frogs.json'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
 const openDesigns = import.meta.glob('../open/*/parcel.json', { import: 'default' })
@@ -158,11 +158,10 @@ const coarse = matchMedia('(pointer: coarse)').matches, HINT = { walk: 'W A S D 
 function signs() { $('about').hidden = bike.on; $('ride-word').textContent = bike.on ? 'Get off' : 'Bike'; $('rise').hidden = !(bike.on && coarse); $('keys').hidden = coarse; $('keys').textContent = bike.on ? HINT.ride : HINT.walk; $('going').textContent = bike.on ? 'Cruising. Tap to stop' : 'Running. Tap to stop' }
 
 // The frogs. One sits on a bench by the lake, and one on a lily pad.
-const places = hidden.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
+const places = residentFrogs.map(f => { if (f.at !== 'bench') return f; const b = garden.benches.reduce((a, c) => Math.hypot(c.x - f.near[0], c.z - f.near[1]) < Math.hypot(a.x - f.near[0], a.z - f.near[1]) ? c : a); return { ...f, at: [b.x + Math.sin(b.turn) * .16, b.z + Math.cos(b.turn) * .16], y: .5, turn: b.turn * 180 / Math.PI } })
 for (const f of places) if (f.pad) garden.pad(...f.at, f.pad)
-const pond = makeFrogs(scene, { ready: picture.ready, frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8), onMeet(n, of) { const el = $('frogs-found'); $('found').hidden = el.hidden = false; el.textContent = n === of ? `You found all ${of} BlockFrogs` : `BlockFrogs found: ${n} of ${of}` } })
+const pond = makeFrogs(scene, { ready: picture.ready, frogs: places, urls: frogUrls, player, floor: garden.floor, free: (x, z) => !garden.blocked(x, z) && !inside(x, .1, z, .35, .8) })
 live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids, interactions: pond.interactions, tick: pond.tick })
-if (pond.met.size) { $('found').hidden = $('frogs-found').hidden = false; $('frogs-found').textContent = pond.met.size === places.length ? `You found all ${places.length} BlockFrogs` : `BlockFrogs found: ${pond.met.size} of ${places.length}` }
 
 // The court by the Flyer. Its hoops and balls belong to the city, so they are here and not in the parcel's own file.
 const FLYER = 980, COURT = built.has(FLYER) && frames[FLYER], court = COURT && makeCourt(scene, { frame: COURT, camera, player, meter: $('meter'), tell, solids: () => live.get(FLYER)?.solids ?? [], swish() { const a = live.get(FLYER)?.audio?.get('swish'); if (a) { if (a.isPlaying) a.stop(); a.play() } } })
@@ -174,7 +173,7 @@ const radar = makeRadar($('radar'), { squares, park, pocket, canPick, built: new
 let streamed = -1
 const clock = new THREE.Clock(), keys = new Set(), mouse = { look: null }
 const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) court?.held ? court.charge() : pond.talk.with !== null ? pond.talk.close() : squatters.open ? squatters.close() : use(); if (pond.talk.with !== null && /^Digit[1-3]$/.test(e.code)) pond.talk.ask(['block', 'mint', 'others'][e.code.at(-1) - 1]); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || typing(e)) return; keys.add(e.code); if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) court?.held ? court.charge() : pond.talk.with !== null ? pond.talk.close() : squatters.open ? squatters.close() : use(); if (pond.talk.with !== null && /^Digit[1-3]$/.test(e.code)) pond.talk.ask(['block', 'day', 'city'][e.code.at(-1) - 1]); listen(); if (e.code === 'KeyF' && !e.repeat) ride() })
 addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyE') court?.release() }); addEventListener('blur', () => { keys.clear(); court?.cancel() })
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); canvas.focus(); listen(); if (e.pointerType !== 'touch') { mouse.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (court?.held) { clearTimeout(mouse.hold); mouse.far = 0; mouse.hold = setTimeout(() => { if (mouse.look && mouse.far < 8) court.charge() }, 140) } } })
 const face = (yaw, pitch) => { watching = false; player.yaw += yaw; player.pitch = THREE.MathUtils.clamp(player.pitch + pitch, -1.4, 1.4) }
