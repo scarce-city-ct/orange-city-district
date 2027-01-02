@@ -72,8 +72,8 @@ export function makeBody(tx) {
 }
 
 const $ = id => document.getElementById(id)
-/** `placed` is district/squatters.json: for each parcel, its transaction and maybe a spot. `names` gives a build's name and builder when it has loaded. */
-export function makeSquatters({ player, placed }) {
+/** `placed` is district/squatters.json: for each parcel, its transaction and maybe a spot. `hidden` says which ones haven't come out yet. `names` gives a build's name and builder when it has loaded. */
+export function makeSquatters({ player, placed, hidden = () => false }) {
   const known = Object.keys(placed).map(Number).sort((a, b) => a - b), { found, add } = finds(known), calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const homes = new Set(); let open = null, sound
   const count = () => `Squatters found: ${found.size}`, supply = n => placed[n].editions === 'open' ? 'Editions: no limit' : `Editions: ${placed[n].editions}`
@@ -82,7 +82,7 @@ export function makeSquatters({ player, placed }) {
   function show({ n, title, where, says, note }) { open = { n }; $('squat').hidden = false; $('squat-name').textContent = title; $('squat-count').textContent = n === undefined ? '' : count(); $('squat-supply').textContent = placed[n] ? supply(n) : ''; $('squat-says').textContent = says; $('squat-where').textContent = where; $('squat-note').textContent = note; $('squat-pic').innerHTML = n === undefined ? squatterSvg(SAMPLE, { size: 104 }) : n === null ? '' : squatterSvg(placed[n].tx, { size: 104 }); $('squat-pic').hidden = n === null; $('squat-says').hidden = !says; shelf(n); $('squat-all').hidden = n === undefined }
   const me = {
     known, found,
-    get open() { return open !== null },
+    get open() { return open !== null }, get with() { return open?.n ?? undefined },
     /** Where the one you're talking to is, so the view can keep it above the card. */
     get facing() { const h = open?.home; return h && { x: h.b.f.cx + h.spot.at[0] * h.b.f.dir, y: h.spot.at[1], z: h.b.f.cz + h.spot.at[2] * h.b.f.dir } },
     close() { if (!open) return; open = null; $('squat').hidden = true },
@@ -95,10 +95,10 @@ export function makeSquatters({ player, placed }) {
       const tx = placed[n]?.tx ?? SAMPLE, body = makeBody(tx), turn = spot.turn * Math.PI / 180, side = [Math.cos(turn), -Math.sin(turn)], out = [Math.sin(turn), Math.cos(turn)]
       body.root.position.set(...spot.at); body.root.rotation.y = turn; const glow = warm().clone(); glow.position.z = .006; body.root.add(glow); b.root.add(body.root)
       const from = () => { const x = (player.x - b.f.cx) * b.f.dir - spot.at[0], z = (player.z - b.f.cz) * b.f.dir - spot.at[2]; return [x * side[0] + z * side[1], player.y + 1.6 - spot.at[1], x * out[0] + z * out[1]] }
-      const home = { b, n, body, spot, from }, off = b.dispose; homes.add(home)
+      const home = { b, n, body, spot, from }, off = b.dispose; homes.add(home); body.root.visible = !hidden(n)
       b.dispose = () => { homes.delete(home); body.dispose(); if (open?.home === home) me.close(); off() }
       // Only from its own side of the wall, so the prompt never gives one away through a wall.
-      b.interactions = [...b.interactions, { at: spot.at, get reach() { return from()[2] > .1 && !me.open ? REACH : -9 }, prompt: 'Say hi', action: 'run', run() {
+      b.interactions = [...b.interactions, { at: spot.at, get reach() { return body.root.visible && from()[2] > .1 && !me.open ? REACH : -9 }, prompt: 'Say hi', action: 'run', squatter: n, ride: true, run() {
         const fresh = n !== undefined && placed[n] && add(n)
         if (!calm) body.cheer()
         if (sound) chime(sound, fresh)
@@ -107,6 +107,8 @@ export function makeSquatters({ player, placed }) {
         open.home = home; pill()
       } }]
     },
+    /** One that was hidden comes out. */
+    reveal(n) { for (const h of homes) if (h.n === n && !h.body.root.visible) { h.body.root.visible = true; if (!calm) h.body.cheer(); if (sound) chime(sound, true) } },
     /** Makes every Squatter nearby hop, for filming. */
     hop() { for (const h of homes) h.body.cheer() },
     /** Where to stand to look at the Squatter in `b`, in the build's own metres. */

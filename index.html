@@ -12,7 +12,7 @@
   .hud h1{font-size:18px;margin:0 0 2px;font-weight:650}
   .hud p{margin:0;color:#d9cdbf}
   #prompt,#said{position:fixed;left:50%;transform:translateX(-50%);background:#17131ce6;border:1px solid #ff9a3c;border-radius:8px;padding:8px 14px;max-width:calc(100vw - 64px)}
-  #prompt{bottom:96px} #said{bottom:148px;border-color:#6d6172}
+  #prompt{bottom:96px;color:inherit;font:inherit;cursor:pointer} #prompt:focus-visible{outline:2px solid #fff;outline-offset:2px} #prompt.tap{min-height:52px;padding:0 28px;border-radius:26px;background:#ff9a3c;color:#1d1206;font-size:17px;font-weight:650;box-shadow:0 3px 16px #0009;touch-action:manipulation;user-select:none;-webkit-user-select:none} #said{bottom:148px;border-color:#6d6172}
   #keys{position:fixed;left:16px;bottom:16px;color:#d9cdbf;font-size:13px;text-shadow:0 1px 3px #000}
   #use{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(28px,env(safe-area-inset-bottom)) + 76px);width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
   #found{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;max-width:calc(100vw - 32px)} #found>*{padding:8px 14px}
@@ -67,6 +67,9 @@
   #cover .logo{position:relative;z-index:1;width:clamp(76px,8vw,112px);height:auto;margin-bottom:22px} #cover.off .logo{opacity:0;transition:opacity .25s}
   #cover.off{opacity:0;transition:opacity .75s ease-in .1s;pointer-events:none} #cover.off #chart{transform:scale(3.4);transition:transform .9s cubic-bezier(.55,0,.85,.4)} #cover.off p{opacity:0;transition:opacity .25s}
   #stuck,#notice{z-index:21}
+  #welcome{position:fixed;left:16px;top:180px;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:#17131cf0;border:1px solid #ff9a3c;border-radius:12px;padding:14px 16px 6px} #welcome header{display:flex;align-items:baseline;justify-content:space-between;gap:12px} #welcome h2{margin:0;font-size:17px;line-height:1.3} #welcome-step{font-size:13px;color:#d9cdbf;white-space:nowrap} #welcome p{margin:4px 0 0;font-size:15px}
+  #welcome-skip{font:inherit;font-size:14px;color:#d9cdbf;background:none;border:0;padding:10px 12px;margin:0 -12px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px} #welcome-skip:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:7px}
+  body:has(#welcome:not([hidden])) :is(#about,#how){display:none} body:has(#welcome:not([hidden])):has(#use.next:not([hidden])) #prompt{display:none} .next{background:#ff9a3c!important;color:#1d1206!important;animation:next 1.5s ease-in-out infinite} @keyframes next{50%{box-shadow:0 0 0 9px #ff9a3c40}} @media (max-width:700px){#welcome{top:172px} body:has(#prompt:not([hidden])) #about{display:none}} @media (prefers-reduced-motion:reduce){.next{animation:none}}
   @media (prefers-reduced-motion:reduce){#chart canvas{animation:none;opacity:1} #cover.off #chart{transform:none}}
   #radar{position:fixed;left:16px;top:16px;width:148px;height:148px;border-radius:50%;border:2px solid #ff9a3c;box-sizing:border-box;background:#0c0e24;box-shadow:0 2px 14px #0009;pointer-events:none}
   @media (max-width:700px){#home{width:34px;overflow:hidden;margin-right:auto} #radar{top:68px;width:92px;height:92px}}
@@ -84,7 +87,8 @@
 <div id="fps" hidden></div>
 <canvas id="radar" role="img" aria-label="Radar. Up is the way you are facing"></canvas>
 <div class="hud"><h1 id="name"></h1><p id="by"></p><p id="about"></p></div>
-<div id="said" role="status" hidden></div><div id="prompt" hidden></div>
+<div id="said" role="status" hidden></div><button id="prompt" type="button" hidden></button>
+<section id="welcome" aria-labelledby="welcome-title" hidden><header><h2 id="welcome-title">Your first secret</h2><span id="welcome-step"></span></header><p id="welcome-says" role="status"></p><button id="welcome-skip" type="button">Skip</button></section>
 <div id="found" hidden><button id="squat-found"></button></div>
 <section id="frog" aria-labelledby="frog-name" hidden><header><i id="frog-dot"></i><span id="frog-name"></span></header><p id="frog-you"></p><div id="frog-says" role="status"><p id="frog-words" aria-hidden="true"></p></div><div id="frog-asks"></div></section>
 <section id="squat" aria-labelledby="squat-name" hidden><button id="squat-close" aria-label="Close">×</button><div id="squat-pic"></div><div id="squat-text" role="status"><h2 id="squat-name"></h2><p id="squat-says"></p><p id="squat-where"></p><p id="squat-supply"></p></div><ul id="squat-all"></ul><footer><span id="squat-count"></span><span id="squat-note"></span></footer></section>
@@ -93,7 +97,7 @@
 <div id="stick" aria-hidden="true" hidden><i id="knob"></i></div>
 <button id="going" hidden>Running. Tap to stop</button>
 <div id="how">Left thumb to move, right thumb to look</div>
-<button id="use" hidden>Use</button>
+<button id="use" hidden>Shoot</button>
 <div id="meter" aria-hidden="true" hidden><i></i><b></b></div>
 <button id="ride" aria-keyshortcuts="F"><span id="ride-word">Bike</span><kbd aria-hidden="true">F</kbd></button><button id="rise" hidden>Up</button>
 <div id="tools">
