@@ -1,5 +1,5 @@
-// Eleven BlockFrogs are hiding in and around Central Park. Each one is a real frog: its looks come from a real Bitcoin block.
-// They run themselves: they nod, hop about, notice you, and talk. Their words and hiding places are in frogs/frogs.json.
+// Eleven BlockFrogs live in and around Central Park. Each one is a real frog: its looks come from a real Bitcoin block.
+// They run themselves: they nod, hop about, notice you, and talk. Their words and places are in frogs/frogs.json.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -10,8 +10,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
 
 /** `floor(x, z)` is the height of the ground, `free(x, z)` whether a frog could stand there. `talk` opens the conversation. */
-export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, ready = async () => {} }) {
-  const met = new Set(); try { for (const h of JSON.parse(localStorage.getItem('orange-city-frogs') ?? '[]')) if (frogs.some(f => f.block === h)) met.add(h) } catch { /* A private window: start again each visit. */ }
+export function makeFrogs(scene, { frogs, urls, player, floor, free, ready = async () => {} }) {
   const spot = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }); { const g = spot.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(10,9,30,.62)'); q.addColorStop(.5, 'rgba(10,9,30,.34)'); q.addColorStop(1, 'rgba(10,9,30,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64) }
   const shadow = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), disc = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const all = frogs.map((data, i) => {
@@ -19,12 +18,17 @@ export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, rea
     f.solid = { at: [x, f.y + data.tall / 2, z], half: [data.tall * .34, data.tall / 2, data.tall * .34], on: false }
     return f
   })
-  const talk = chat({ frogs, met, save() { try { localStorage.setItem('orange-city-frogs', JSON.stringify([...met])) } catch { /* Same. */ } }, onMeet })
+  const talk = chat()
 
   async function load(f) {
     f.state = 'loading'
     try {
       const { scene: body, animations } = await loader.loadAsync(urls[f.data.block])
+      // At night these had nothing to reflect and turned into black holes. They're green shades, so they look green: solid lenses that catch the sky, in a brighter green frame.
+      body.traverse(o => { for (const m of o.isMesh ? [o.material].flat() : []) {
+        if (m.name === 'glass') { m.color.set('#12a457'); m.metalness = .55; m.roughness = .12; m.iridescence = 0; m.emissive.set('#0b7a3e'); m.emissiveIntensity = .09; m.envMap = scene.environment; m.envMapIntensity = 2.4 }
+        else if (m.name === 'plastic') { m.emissive.set('#19c46a'); m.emissiveIntensity = .11; m.envMap = scene.environment; m.envMapIntensity = 1.4 }
+      } })
       await ready(body)
       if (f.state !== 'loading') return
       f.root = new THREE.Group(); f.root.add(body); f.mixer = new THREE.AnimationMixer(body)
@@ -45,7 +49,7 @@ export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, rea
   function live(f, dt) {
     const d = Math.hypot(player.x - f.x, player.z - f.z), chatting = talk.with === f.data.block
     if (d < NOTICE || chatting) { f.face = Math.atan2(player.x - f.x, player.z - f.z); if (!f.saw) { f.saw = true; if (!f.hops) hop(f, 1); f.still = true } f.rest = 4 } else { f.saw = false; f.rest -= dt }
-    // Left alone, it hops to another spot near its hiding place now and then.
+    // Left alone, it hops to another spot near its own place now and then.
     if (!f.hops && f.rest < 0 && f.data.roam) {
       f.rest = 9 + Math.random() * 16
       f.solid.on = false // It isn't in its own way.
@@ -65,7 +69,7 @@ export function makeFrogs(scene, { frogs, urls, player, floor, free, onMeet, rea
   return {
     /** Where the frog you're talking to has its head, so the view can keep it in sight above the words. */
     get facing() { const f = all.find(f => f.data.block === talk.with); return f && { x: f.x, y: f.y + f.data.tall * .55, z: f.z } },
-    all, met, talk, solids: all.map(f => f.solid),
+    all, talk, solids: all.map(f => f.solid),
     interactions: all.map(f => ({ get at() { return [f.x, f.y + .6, f.z] }, get reach() { return f.state === 'on' && talk.with === null ? f.data.reach ?? REACH : -9 }, prompt: 'Say hi', action: 'talk', talk() { talk.open(f.data); if (f.state === 'on' && !f.hops) { f.still = true; hop(f, 1) } } })),
     tick(t, dt) {
       for (const f of all) {
