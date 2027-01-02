@@ -126,7 +126,7 @@ test('a new build fits every parcel a builder can pick', () => {
   const { squares } = pack(expandSides(district)), open = parcelFrame({ x: 0, y: 0, s: OPEN_SIDE }).build
   assert.equal(open, 58)
   const pick = openParcels(squares, district.park)
-  assert.equal(pick.length, 34)
+  assert.equal(pick.length, 21); assert.deepEqual([...pick].sort((a, b) => a - b), [337, 362, 363, 364, 460, 465, 474, 477, 489, 558, 574, 1122, 1332, 1359, 1362, 1363, 1410, 1420, 1437, 1460, 1505])
   for (const i of pick) { assert.equal(parcelFrame(squares[i]).build, open); assert(!district.park.includes(i)) }
 })
 test('the browser and the command line give the same answer', () => {
@@ -177,7 +177,7 @@ test('the README, terms and agent instructions tell builders the same rules', ()
   const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
   for (const f of ['README.md', 'TERMS.md', 'AGENTS.md']) {
     const s = read(f)
-    assert.doesNotMatch(s, /January/, `${f}: no deadline`); assert.match(s, /\b34\b|within 150 m/, `${f}: how many`); assert.match(s, /invit/i, `${f}: by invitation`); assert.match(s, /AI agent[^.]* picks? the/, `${f}: who picks`); assert.match(s, /a person (at Orange City|there) confirms each pick/, `${f}: who confirms`); assert.match(s, /3 days/, `${f}: time to choose`); assert.match(s, /available/, `${f}: which parcels`)
-    assert.doesNotMatch(s, /first 21|21 favou?rites|\bgift|free parcel|26 x 26|\b634\b|anyone can send/i, `${f}: old plan`)
+    assert.doesNotMatch(s, /January/, `${f}: no deadline`); assert.match(s, /\b21\b/, `${f}: how many`); assert.doesNotMatch(s, /\b34\b|builds 1 to 10/i, `${f}: old numbers`); assert.match(s, /invit/i, `${f}: by invitation`); assert.match(s, /AI agent[^.]* picks? the/, `${f}: who picks`); assert.match(s, /a person (at Orange City|there) confirms each pick/, `${f}: who confirms`); assert.match(s, /3 days/, `${f}: time to choose`); assert.match(s, /available/, `${f}: which parcels`)
+    assert.doesNotMatch(s, /21 favou?rites|\bgift|free parcel|26 x 26|\b634\b|anyone can send/i, `${f}: old plan`)
   }
 })

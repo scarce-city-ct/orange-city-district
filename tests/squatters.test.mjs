@@ -4,8 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { COLORS, squatter, squatterSvg, TALL, WIDE } from '../src/squatter-art.js'
 import { finds, line, makeBody, SAMPLE, spotOf } from '../src/squatters.js'
 import { checkParcel } from '../src/parcel.js'
+import { expandSides, openParcels, pack } from '../src/layout.js'
 
-const { parcels: placed } = JSON.parse(readFileSync(new URL('../district/squatters.json', import.meta.url)))
+const { parcels: placed, waiting } = JSON.parse(readFileSync(new URL('../district/squatters.json', import.meta.url)))
 const some = n => Array.from({ length: n }, (_, i) => Array.from({ length: 32 }, (_, k) => ((i * 7919 + k * 104729 + i * i * 31 + (i >> 3) * k) % 256).toString(16).padStart(2, '0')).join(''))
 
 test('the same transaction always gives the same Squatter, and different ones differ', () => {
@@ -49,4 +50,9 @@ test('a Squatter draws in two calls, and its pupils follow you', () => {
   const b = makeBody(SAMPLE), m = b.root.children; assert.equal(m.length, 2); assert.equal(m[1].count, 2)
   const x = () => m[1].instanceMatrix.array[12]; for (let i = 0; i < 60; i++) b.tick(.05, [2, 0, 1]); const right = x(); for (let i = 0; i < 60; i++) b.tick(.05, [-2, 0, 1]); assert.ok(right > x() + .02)
   b.cheer(); for (let i = 0; i < 40; i++) b.tick(.05, [0, 0, 1]); for (const v of m[0].instanceMatrix.array) assert.ok(Number.isFinite(v)); b.dispose()
+})
+test('the first 21 parcels each have a transaction waiting, and 21 different Squatters', () => {
+  const district = JSON.parse(readFileSync(new URL('../district/district.json', import.meta.url))), open = openParcels(pack(expandSides(district)).squares, district.park)
+  assert.deepEqual(Object.keys(waiting).map(Number).sort((a, b) => a - b), [...open].sort((a, b) => a - b)); assert.equal(new Set(Object.values(waiting).map(tx => JSON.stringify(squatter(tx)))).size, 21)
+  for (const [n, q] of Object.entries(placed)) if (waiting[n]) { assert.equal(q.tx, waiting[n]); assert.equal(q.editions, 21) }
 })

@@ -1,6 +1,29 @@
 {
-  "note": "Each parcel with a Squatter. tx is the parcel's Bitcoin transaction. editions is how many there will be, or \"open\" for no limit. at and turn are only here when Orange City picks the spot.",
+  "note": "Each parcel with a Squatter. tx is the parcel's Bitcoin transaction. editions is how many there will be, or \"open\" for no limit. at and turn are only here when Orange City picks the spot. waiting lists the first 21 parcels and their transactions, for when a build arrives. Each gets 21 editions. Check a transaction against the block again before anything is minted from it.",
   "parcels": {
     "980": { "tx": "d92571bf81554a237ce99e53308d78d5cceadf047475a64007c701597a4d531e", "editions": "open" }
+  },
+  "waiting": {
+    "337": "249af4da5a92683e5c8547218e906942b12769430fde6d42e15c3b018db781fb",
+    "362": "2bf161522e5e85a192dc7ce210d2633af06c1892afe7371a98e2de7741f13090",
+    "363": "f14c0cd32ffd4f2d744ce0c57fb597b8652b5fc7a41060663d3c664d412f9acf",
+    "364": "6de11a88ba052d0192cb053a9c11d83c7fbd80c8afc5ca7eb53ab61363f01bc4",
+    "460": "08cc709a93022798dd42df7e5de7a3f8632e7137a738b91e11d2f9aedab51226",
+    "465": "069fd4f0d97e8ec2880c872ae38feccc0d719b507b3cd1e34d3ea4b273371939",
+    "474": "21a558df36cb489c2ae497e716f6c342eaadd88916fc8da538aee5c25ddb095c",
+    "477": "285a119353a2390880944bf25a3fc63158228794cf346452e15135558b15c160",
+    "489": "b919bf51aa4be8cddfab56bed57d72c380e9836adb2598e4710b726ba7703f7b",
+    "558": "bae3295b22d62592d6f3179dd63a6f2710b47a6a6dd1dab81732036b4981e266",
+    "574": "30a7921ff51811b2fd15009b0061ca28c0651e0acb1397241d04db5d80c9454a",
+    "1122": "eba872958cced8df22a9a5cbb54d65eb644409414fe75519648acf9b54832e91",
+    "1332": "6ba6b55604e07218b1198532823cdd346ddba07c7923c2e731db2106bd452888",
+    "1359": "fd3483f17de218dcdceb0e4f9a1afbeea8f4a2a35a56ef41eeabb148942fc17e",
+    "1362": "ffe54256a9b7ba82b327161d5c437060079bda892b86613195be1e2ddb6ab1ff",
+    "1363": "73f47333b3b3671984b2fa2cf5f7f73a4511674ab332a24a6448a73cc06afc5f",
+    "1410": "867cc0a4bf753490ac040043d1910108aaa7146578a9371682eb736006cf2d97",
+    "1420": "0d9a628bfebba5a013e11b6c5607f90c4a914f7e137f7f5db85abcde73a873a2",
+    "1437": "57d4dc3c7a15cbcb18aba20ca34b405ea530c4b5ff97a540b571f9afb395afdd",
+    "1460": "970011b0e1c12c542421a4c8aa5db38e73566a8aa655edc67aca32cd814f5a2e",
+    "1505": "32f16dd19bc6b9593a203b11db8c8108d847558bf249564eb7cad7609205e618"
   }
 }

@@ -19,7 +19,7 @@ Our first builders are invited, and each of them builds on a large parcel. If ou
 The rules, in short:
 
 - **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
-- **Which parcel you get:** any available one. There are 34, all 64 x 64 m and all within 150 m of Central Park. First accepted, first to pick, and you have 3 days to choose.
+- **Which parcel you get:** any available one. We're starting with 21, all 64 x 64 m and close to Central Park. First accepted, first to pick, and you have 3 days to choose.
 - **What you can build:** up to 58 x 58 m and 40 m high.
 
 **Invited?** When you open your pull request, send the link to the person who invited you, so we know it's yours. Never post your invite code on GitHub. **Not invited yet?** Leave your email at [orange.city](https://orange.city) and we'll tell you when building opens to everyone. Until then we can't review your build.
@@ -52,7 +52,7 @@ Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape y
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **When your build is accepted, you pick any available parcel.** There are 34, each 64 x 64 m and within 150 m of Central Park. Nine of them touch it. The map you see after entering your invite code shows which are available.
+- **When your build is accepted, you pick any available parcel.** We're starting with 21, each 64 x 64 m. They're the ones closest to the lake in Central Park, and five of them touch the park. The map you see after entering your invite code shows which are available.
 - **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
 - **You have 3 days to pick.** After that we choose a good spot for you.
 - **Everyone builds to the same brief: 58 x 58 m.** The parcels are identical, so your build fits any of them.
@@ -79,7 +79,7 @@ Squatters are small orange creatures that have moved into the city. They hide in
 - **Finding them:** look around, walk up to one and press **E**. The one by the court at The Flyer is a good start.
 - **Having one in your build:** when you send in a build, you say whether you want one and who picks the spot. If you say no, there won't be one.
 - **Edition #1 is yours.** When minting opens, the builder gets the first edition of their own Squatter.
-- **Builds 1 to 10 that say yes get 21 editions each,** counting the builder's. Builds are numbered in the order they're accepted. We haven't set the numbers for later builds, but the plan is that they'll be larger.
+- **21 parcels, 21 editions each.** Every Squatter on the first 21 parcels is limited to 21 editions, counting the builder's. We haven't set the number for parcels after that, but the plan is that it'll be larger.
 - **The Flyer's Squatter has no limit.** It's the one everybody can have.
 - **Today you can only find them.** Minting isn't open and has no date or price yet.
 

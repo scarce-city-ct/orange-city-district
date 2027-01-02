@@ -3,7 +3,9 @@
 
 export const LOT = 16        // metres per map unit, the side of the smallest parcel
 export const OPEN_SIDE = 4   // new builds are made for a parcel this many units wide
-export const OPEN_NEAR = 150 // and no further than this from the park, in metres
+export const OPEN_NEAR = 150 // no further than this from the park, in metres
+export const OPEN_COUNT = 21 // and only this many to begin with, the ones closest to the lake
+export const LAKE_AT = [53, 39] // the middle of the lake, in map units
 export const EDGE = 3        // public edge on every side of a parcel, in metres
 export const PAD = 3         // side of the clear drop pad in the middle of the front edge, in metres
 export const MAX_HEIGHT = 40 // metres
@@ -41,10 +43,11 @@ export function expandSides({ parcelCount, sides }) {
   return all
 }
 
-/** Parcels a new build can go on: every one of the standard size that's close to the park. They're all the same, so a build fits any of them. */
+/** The first parcels a new build can go on: the standard size, close to the park, and nearest the lake. They're all the same, so a build fits any of them. */
 export function openParcels(squares, park) {
   const held = new Set(park), far = q => Math.min(...park.map(i => { const p = squares[i]; return Math.hypot(Math.max(0, p.x - q.x - q.s, q.x - p.x - p.s), Math.max(0, p.y - q.y - q.s, q.y - p.y - p.s)) })) * LOT
-  return squares.map((q, i) => i).filter(i => !held.has(i) && squares[i].s === OPEN_SIDE && far(squares[i]) <= OPEN_NEAR)
+  const lake = i => Math.hypot(squares[i].x + squares[i].s / 2 - LAKE_AT[0], squares[i].y + squares[i].s / 2 - LAKE_AT[1])
+  return squares.map((q, i) => i).filter(i => !held.has(i) && squares[i].s === OPEN_SIDE && far(squares[i]) <= OPEN_NEAR).sort((a, b) => lake(a) - lake(b) || a - b).slice(0, OPEN_COUNT)
 }
 
 /** Parcels turned half way round so that their front (+z) looks towards the park: everything south of it. */
