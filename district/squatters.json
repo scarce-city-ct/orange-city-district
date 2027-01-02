@@ -1,0 +1,6 @@
+{
+  "note": "Each parcel with a Squatter. tx is the parcel's Bitcoin transaction. at and turn are only here when Orange City picks the spot.",
+  "parcels": {
+    "980": { "tx": "d92571bf81554a237ce99e53308d78d5cceadf047475a64007c701597a4d531e" }
+  }
+}

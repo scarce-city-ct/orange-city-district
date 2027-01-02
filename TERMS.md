@@ -1,6 +1,6 @@
 # Parcel terms
 
-> **DRAFT 0.3. Not in force.** A lawyer has to review this before any parcel is issued.
+> **DRAFT 0.4. Not in force.** A lawyer has to review this before any parcel is issued.
 
 **1. What a parcel is.** A parcel is an inscription on Bitcoin that names one transaction in the district's block. Holding it gives you the right to propose what stands on the matching square in Orange City's version of the district. It isn't land, a share in Orange City or a claim on its income.
 
@@ -8,7 +8,9 @@
 
 **3. Public edge.** The outer 3 m on every side of a parcel is public ground. Nothing may be built there. Orange City may use it at any time for streets, games, events and artifact drops.
 
-**4. Artifact drops.** Orange City may place digital artifacts in Central Park and in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop. Orange City won't cover or change an approved build to do this, and each placement is temporary. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
+**4. Artifact drops.** Orange City may place digital artifacts in Central Park and in the public edge of any parcel and let visitors mint or collect them. The parcel holder's permission is not needed for each drop there. Orange City won't cover or change an approved build to do this, and each placement is temporary. Inside a build, Orange City places an artifact only if the builder or parcel holder has said yes, and they can have it moved or removed at any time. Removing one doesn't affect copies that people already hold. The artifacts, the mint proceeds and the fees don't belong to the parcel holder unless Orange City agrees to that in writing.
+
+**4a. Squatters.** A Squatter is an artifact that Orange City designs from a parcel's Bitcoin transaction. If minting opens for a parcel's Squatter, the builder whose accepted build hosts it receives its first edition, and pays at most the network fee for it. Orange City plans a smaller supply for earlier builds than for later ones, and will publish the supply before minting starts. Once minting of a Squatter has started, its supply limit won't be raised. Orange City may decide not to open minting at all.
 
 **5. Your build.** You keep the rights to what you make. You allow Orange City to host, show, copy, adapt for technical reasons and promote it as part of the district, worldwide and without payment, for as long as the district runs. You confirm that you have the right to share everything in it.
 
@@ -16,10 +18,10 @@
 
 **7. Review and removal.** Orange City can refuse a build. It can hide or remove one that is unlawful, harmful, misleading, infringing, broken, or against the building rules. It can show a plain starter building on a parcel that has stood empty. The holder keeps the inscription in each case.
 
-**8. An experiment, with no promises.** The district is an experiment. Orange City has ideas for it, including artifact drops, and may change or cancel any of them. It isn't selling parcels, and won't until it has published a concrete plan. It may change or close the district. It doesn't promise visitors, income, resale value or any future benefit. Don't accept or buy a parcel as an investment.
+**8. An experiment, with no promises.** The district is an experiment. Orange City has ideas for it, including artifact drops and Squatters, and may change or cancel any of them. It isn't selling parcels, and won't until it has published a concrete plan. It may change or close the district. It doesn't promise visitors, income, resale value, scarcity or any future benefit. Don't accept or buy a parcel or an artifact as an investment.
 
 **9. Telling your audience.** If you post about the district and you hold a parcel you received from Orange City, say that you got it for your build.
 
 **10. Changes.** Orange City can update these terms for new parcels. A change that reduces the rights of existing holders applies to them only if they agree.
 
-**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on parcels given to builders, contest rules for inviting builds, whether the terms bind a buyer on resale, and age and country limits.
+**To settle with counsel:** the entity that offers the parcels, governing law, liability, tax on parcels given to builders, contest rules for inviting builds, whether the terms bind a buyer on resale, how first editions and planned supply may be described, whether builders share mint proceeds, consumer rules for selling artifacts, and age and country limits.

@@ -7,7 +7,7 @@ import { fetchShared, readFrom } from './shared.js'
 
 const $ = id => document.getElementById(id), KEEP = /(^parcel\.json|\.glb|\.mp3)$/i
 
-export function makeTester({ query, portals, build, show, stand, views, photos, resume }) {
+export function makeTester({ query, portals, build, show, stand, meet, views, photos, resume }) {
   let folder, stamp = '', timer
   const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props })
   const open = on => { $('panel').hidden = !on; $('tools').hidden = on; if (on) $('pick').focus(); else resume() }
@@ -23,8 +23,10 @@ export function makeTester({ query, portals, build, show, stand, views, photos, 
       show(r.p, new Map([...files].filter(([n]) => n !== 'parcel.json')))
       box.append(el('strong', 'Passes every check'), el('p', `${r.triangles.toLocaleString('en')} of ${LIMITS.triangles.toLocaleString('en')} triangles, ${(r.bytes / 1e6).toFixed(1)} of ${LIMITS.folderBytes / 1e6} MB.${folder ? ' It updates here whenever you save.' : ''}`))
       for (const v of views) box.append(el('button', v, { onclick: () => stand(v) }))
+      if (typeof r.p.squatter === 'object') box.append(el('button', 'Squatter', { onclick: () => meet() }))
       box.append(el('br'), el('button', 'Walk around', { className: 'main', onclick: () => { stand('Street'); if (innerWidth < 700) open(false); else resume() } }), el('button', 'Save photos', { onclick: async e => {
         e.target.disabled = true; const url = URL.createObjectURL(await photos()); const img = $('shots') ?? box.appendChild(el('img', '', { id: 'shots', alt: 'Four views of this build' })); if (img.src) URL.revokeObjectURL(img.src); img.src = url; Object.assign(el('a', ''), { href: url, download: 'my-build.png' }).click(); e.target.disabled = false } }))
+      box.append(el('p', r.p.squatter === 'yes' ? 'Orange City will pick where your Squatter hides.' : r.p.squatter === 'no' ? 'No Squatter in this build.' : r.p.squatter ? 'The Squatter you see is a sample. Its final look comes from the parcel you pick.' : 'Would you like a Squatter hiding in here? AGENTS.md says how to answer.'))
       box.append(el('p', 'Look from all four views. Can you tell what it is without its sign? Can you walk in and back out?'))
     } else {
       const ul = el('ul', ''); for (const p of r.problems.slice(0, 12)) ul.append(el('li', p))

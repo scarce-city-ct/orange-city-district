@@ -70,6 +70,21 @@ Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over th
 
 Eleven BlockFrogs are hiding in and around Central Park. Walk up to one and press **E** to say hi.
 
+Squatters hide inside the builds. Press **E** in front of one to find it. The city remembers your finds in your browser, with no login.
+
+## How the city pays for itself
+
+Everything here is an experiment. This is the current plan, and it may change.
+
+- **How we can give parcels to builders now:** the city would fund itself with artifact drops, which are collectibles that visitors find in the city and mint on Bitcoin.
+- **The first ones are Squatters.** They're small orange creatures, one per build. Each parcel's Squatter is unique, worked out from that parcel's Bitcoin transaction.
+- **You choose.** When you send in a build, you say whether you want a Squatter and who picks the spot. If you say no, there won't be one.
+- **What you get out of it:** a reason for people to visit your build and explore all of it, and edition #1 of your own Squatter when minting opens.
+- **Early builds get the scarcest ones.** We plan to give the first builds the smallest supply, and later builds a larger one. We'll publish the numbers before any minting starts.
+- **Today you can only find them.** Minting isn't open and has no date.
+
+Orange City may also run drops in Central Park and on the public street. They never cover or change your build.
+
 ## Change your build later
 
 Once you hold a parcel, edit `parcels/<your number>/` and open a pull request from the same GitHub account. Use `?parcel=<number>` to preview it and `npm run check -- <number>` to check it.
@@ -88,7 +103,7 @@ We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
 - **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 58 x 58 m on a 64 m parcel.
-- **Our current idea for funding the district is artifact drops.** They would happen mainly in Central Park, and could also use that reserved street on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
+- **The plan for funding the city is artifact drops.** These are collectibles that visitors find in the city and mint. The mint revenue would keep the city running, which is how we can give parcels to builders now. See [How the city pays for itself](#how-the-city-pays-for-itself).
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
 The full version is in [TERMS.md](TERMS.md).

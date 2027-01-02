@@ -4,6 +4,8 @@
 
 **What is this place, in one sentence?**
 
+**Squatter:** yes and you pick the spot, yes and I picked it, or no. Don't say where it is.
+
 **Screenshots:** from the street, the entrance, inside, and above.
 
 - [ ] `npm run check` says `ok` for my folder
