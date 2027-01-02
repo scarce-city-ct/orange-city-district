@@ -43,6 +43,7 @@ For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, 
 | `signs` | `text`, `at`, `turn`, `height`, `color`, `back` |
 | `sounds` | `id`, `file`, `at`, `reach`, `volume`, `loop` |
 | `interactions` | What the E key does at a spot |
+| `squatter` | `"yes"`, `"no"` or a spot. See [A Squatter](#a-squatter) |
 
 **A part:** `{ "id": "door", "shape": "box", "at": [0, 1.5, 4], "size": [3, 3, 0.2], "color": "#c4622d" }`. `at` is its centre. Optional: `turn` (`[x, y, z]` degrees), `surface`, `glow` 0 to 4, `metal`, `rough` and `opacity` 0 to 1, `motion`, and `solid: false` to let visitors pass through.
 
@@ -60,6 +61,28 @@ For a fixed camera, add `&view=x,y,z,turn,tilt`: metres from the parcel centre, 
 **Walking:** visitors are 1.75 m tall and climb steps up to 0.5 m. Leave doors at least 1.4 m wide and 2.3 m high. A turned part blocks as an upright box around it, so set `solid: false` on it and add `solids` if that gets in the way.
 
 **Models:** plain GLB or meshopt. No Draco, KTX2, skeletons, baked animations, cameras or lights.
+
+## A Squatter
+
+A Squatter is a small orange creature, about 75 cm across, that hides in a build for visitors to find. Each parcel has its own, worked out from that parcel's Bitcoin transaction. Orange City draws it, so you only decide whether there is one and where.
+
+**Ask your human. Never answer for them.** Show them this, word for word:
+
+> Orange City can hide a small orange creature called a Squatter in your build for visitors to find. It gives people a reason to explore the whole place. The plan is to let visitors mint copies later, and to give you edition #1 of yours. On the first 21 parcels, each Squatter is limited to 21 editions. It may move to a new spot in your build when that starts. Do you want one?
+>
+> 1. Yes, Orange City picks the spot
+> 2. Yes, I'll pick the spot
+> 3. No thanks
+
+Then write their answer in `parcel.json`:
+
+- **1:** `"squatter": "yes"`
+- **2:** `"squatter": { "at": [3, 1.4, -2.5], "turn": 90 }`
+- **3:** `"squatter": "no"`
+
+If they pick the spot, they can just describe it, such as "behind the clock". You work out the numbers. `at` is the middle of its back, so put it on the surface of a flat wall. `turn` is the way it faces in degrees: `0` faces the front (+z), `90` faces +x, `180` the back and `-90` faces -x. Keep it 1 to 2 m above a floor visitors can reach, with 1.5 m of clear space in front. Put it somewhere worth finding, not by the entrance. Then show them a picture of it.
+
+The one you see in a new build is a sample. Its final look appears when they pick a parcel. Don't mention where it is in the pull request. Anyone can still find the spot by reading your files. That's fine while Squatters can only be found. Before minting opens, Orange City may move each one to a new spot that isn't published here, and it shows the builder first. They can move or remove it later with a small pull request.
 
 ## The quality bar
 
@@ -115,11 +138,12 @@ Tell them what to look for: where to walk in, and what the E key does. On a phon
 
 ## Send it in
 
-Building is by invitation for now. Orange City's AI agent picks the builds to accept, and a person there confirms each pick. Your human then has 3 days to pick any available parcel. There are 34, each 64 x 64 m.
+Building is by invitation for now. Orange City's AI agent picks the builds to accept, and a person there confirms each pick. Your human then has 3 days to pick any available parcel. We're starting with 21, each 64 or 80 m wide.
 
 1. `npm run check -- <number>` says `ok`.
 2. Commit only your folder.
-3. Open a pull request titled `Parcel <number>: <name>` or `New build: <name>` from your own GitHub account, and fill in the form. For a new build, tell your human to send the link to the person who invited them.
-4. Say honestly what you couldn't check.
+3. Make sure your human has answered the [Squatter question](#a-squatter).
+4. Open a pull request titled `Parcel <number>: <name>` or `New build: <name>` from your own GitHub account, and fill in the form. For a new build, tell your human to send the link to the person who invited them.
+5. Say honestly what you couldn't check.
 
 Never put a wallet address or an invite code in the pull request, the files or a comment.

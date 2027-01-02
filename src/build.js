@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { signWidth, turnedHalf } from './parcel.js'
 import { dress, dressMany } from './surface.js'
 
@@ -34,7 +35,7 @@ function merge(list, material) {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
 /** `ready` gets a model's materials built before it's shown. */
-export function buildParcel(p, fileUrl, ready = async () => {}) {
+export function buildParcel(p, fileUrl, ready = async () => {}, load = url => loader.loadAsync(url)) {
   const root = new THREE.Group(), named = new Map(), moving = [], solids = [], own = [], still = new Map(), lights = []
   let gone = false, waiting = 0, changed = true
   const add = (object, q) => {
@@ -75,17 +76,23 @@ export function buildParcel(p, fileUrl, ready = async () => {}) {
     own.push(material, mesh.geometry); root.add(mesh)
   }
   for (const s of p.solids ?? []) solids.push({ at: s.at, half: s.size.map(v => v / 2), on: true })
+  // Each model file is loaded once. Every place it's used gets its own copy to move, with the same shapes and textures.
+  const files = new Map(), fetched = file => {
+    if (!files.has(file)) files.set(file, load(fileUrl(file)).then(async ({ scene }) => {
+      scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true })
+      await ready(scene)
+      if (gone) dispose(scene)
+      return scene
+    }))
+    return files.get(file)
+  }
   for (const q of p.models ?? []) {
     const holder = new THREE.Group()
     holder.scale.setScalar(q.scale ?? 1); holder.rotation.y = rad(q.turn ?? 0)
     add(holder, q)
     waiting++
-    loader.loadAsync(fileUrl(q.file)).then(async ({ scene }) => {
-      await ready(scene)
-      if (gone) return dispose(scene)
-      scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true })
-      holder.add(scene)
-    }, error => console.error(`Parcel ${p.parcel}: could not load ${q.file}`, error)).finally(() => { waiting--; changed = true })
+    fetched(q.file).then(scene => { if (!gone) holder.add(clone(scene)) })
+      .catch(error => console.error(`Parcel ${p.parcel}: could not load ${q.file}`, error)).finally(() => { waiting--; changed = true })
   }
   // The city has a few real lights and lends them to whichever of these are nearest.
   for (const q of p.lights ?? []) { const o = new THREE.Object3D(); o.position.set(...q.at); root.add(o); lights.push({ o, color: new THREE.Color(q.color), power: q.power, reach: q.reach }) }
@@ -124,7 +131,7 @@ export function buildParcel(p, fileUrl, ready = async () => {}) {
         if (m.type === 'pulse') m.object.scale.copy(m.scale).multiplyScalar(1 + Math.sin(a * 2.4) * n)
       }
     },
-    dispose() { gone = true; for (const h of root.children) if (h.isGroup) dispose(h); for (const o of own) o.dispose(); root.removeFromParent() },
+    dispose() { gone = true; for (const f of files.values()) f.then(dispose, () => {}); for (const o of own) o.dispose(); root.removeFromParent() },
   }
 }
 

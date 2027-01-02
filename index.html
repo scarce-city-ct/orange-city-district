@@ -15,14 +15,20 @@
   #prompt{bottom:96px} #said{bottom:148px;border-color:#6d6172}
   #keys{position:fixed;left:16px;bottom:16px;color:#d9cdbf;font-size:13px;text-shadow:0 1px 3px #000}
   #use{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(max(28px,env(safe-area-inset-bottom)) + 76px);width:64px;height:64px;border-radius:50%;border:1px solid #ff9a3c;background:#17131ccc;color:inherit;font:inherit}
-  #found{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+  #found{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#17131ce6;border-radius:7px;font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;max-width:calc(100vw - 32px)} #found>*{padding:8px 14px}
+  #squat-found{font:inherit;border:0;background:none;color:#ffb765;cursor:pointer;border-radius:7px} #squat-found:hover{color:#ffd29b} #squat-found:focus-visible{outline:2px solid #fff}
+  #squat{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:12px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center}
+  #squat h2{margin:0 32px 6px 0;font-size:19px;line-height:1.25} #squat p{margin:0} #squat-says{font-size:17px} #squat-where{color:#d9cdbf;margin-top:4px!important;font-size:14px} #squat-supply:not(:empty){display:inline-block;margin-top:10px!important;padding:3px 10px;border:1px solid #ff9a3c;border-radius:6px;font-size:13px;font-weight:600;color:#ffb765} #squat-pic svg{display:block}
+  #squat-close{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer;border-radius:7px} #squat-close:focus-visible{outline:2px solid #fff}
+  #squat-all{grid-column:1/-1;list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid #4a4150;display:flex;flex-wrap:wrap;gap:8px;max-height:168px;overflow:auto} #squat-all li{padding:6px;border-radius:7px;line-height:0} #squat-all .now{background:#3a3140}
+  #squat footer{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:#d9cdbf} #squat footer:not(:has(span:not(:empty))){display:none} body:has(#squat:not([hidden])) :is(#ride,#rise,#use,#keys,#how,#going,#prompt){display:none}
   #frog{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:#17131cf5;border:1px solid #ff9a3c;border-radius:12px;padding:16px 18px}
-  #frog header{display:flex;align-items:center;gap:10px;font-weight:650} #frog-dot{width:12px;height:12px;border-radius:50%;flex:none} #frog-count{margin-left:auto;font-weight:400;font-size:13px;color:#d9cdbf}
+  #frog header{display:flex;align-items:center;gap:10px;font-weight:650} #frog-dot{width:12px;height:12px;border-radius:50%;flex:none}
   #frog-you{margin:10px 0 4px;color:#d9cdbf;font-size:14px} #frog-words{margin:0 0 14px;font-size:17px;line-height:1.45;min-height:4.35em}
   @media (max-height:700px){#frog{bottom:16px;padding:12px 16px} #frog-words{min-height:2.9em;margin-bottom:10px;font-size:16px} #frog-you{margin-top:6px}}
   #frog-asks{display:flex;flex-wrap:wrap;gap:8px} #frog-asks button{font:inherit;font-weight:600;padding:8px 13px 8px 9px;border-radius:7px;border:1px solid #6d6172;background:none;color:inherit;cursor:pointer} #frog-asks button:hover,#frog-asks button:focus-visible{border-color:#ff9a3c;outline:none} #frog-asks .done{color:#b8abb0}
   #frog-asks kbd{display:inline-block;min-width:20px;margin-right:8px;border-radius:5px;background:#3a3140;color:#f6efe6;font:600 12px/20px system-ui,sans-serif;text-align:center}
-  @media (max-width:700px){#found{top:auto;bottom:16px;left:16px;transform:none} #frog{bottom:16px} #frog-asks button{flex:1 1 calc(50% - 8px);padding:10px} #frog-asks kbd{display:none}} @media (pointer:coarse){#frog-asks kbd{display:none}}
+  @media (max-width:700px){#found{top:auto;bottom:16px;left:16px;transform:none} #found>*{padding:7px 12px} #squat{bottom:16px;padding:14px} body:has(#squat:not([hidden])) :is(#found,.hud){display:none} #frog{bottom:16px} #frog-asks button{flex:1 1 calc(50% - 8px);padding:10px} #frog-asks kbd{display:none}} @media (pointer:coarse){#frog-asks kbd{display:none}}
   body:has(#frog:not([hidden])) :is(#ride,#rise,#use,#keys,#found,#how,#going){display:none}
   #ride,#rise{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));min-width:64px;height:64px;padding:0 16px;border-radius:32px;border:1px solid #ff9a3c;background:#17131ce6;color:inherit;font:inherit;font-weight:600;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
   #rise{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 76px)} #ride:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -79,8 +85,9 @@
 <canvas id="radar" role="img" aria-label="Radar. Up is the way you are facing"></canvas>
 <div class="hud"><h1 id="name"></h1><p id="by"></p><p id="about"></p></div>
 <div id="said" role="status" hidden></div><div id="prompt" hidden></div>
-<div id="found" role="status" hidden></div>
-<section id="frog" aria-labelledby="frog-name" hidden><header><i id="frog-dot"></i><span id="frog-name"></span><span id="frog-count"></span></header><p id="frog-you"></p><div id="frog-says" role="status"><p id="frog-words" aria-hidden="true"></p></div><div id="frog-asks"></div></section>
+<div id="found" hidden><button id="squat-found"></button></div>
+<section id="frog" aria-labelledby="frog-name" hidden><header><i id="frog-dot"></i><span id="frog-name"></span></header><p id="frog-you"></p><div id="frog-says" role="status"><p id="frog-words" aria-hidden="true"></p></div><div id="frog-asks"></div></section>
+<section id="squat" aria-labelledby="squat-name" hidden><button id="squat-close" aria-label="Close">×</button><div id="squat-pic"></div><div id="squat-text" role="status"><h2 id="squat-name"></h2><p id="squat-says"></p><p id="squat-where"></p><p id="squat-supply"></p></div><ul id="squat-all"></ul><footer><span id="squat-count"></span><span id="squat-note"></span></footer></section>
 <div id="keys">W A S D to walk, drag to look, Shift to run, Space to jump, E to use, F for the bike</div>
 <div id="leave" role="dialog" aria-labelledby="leave-where" hidden><h2 id="leave-where"></h2><p id="leave-host"></p><a id="leave-go" target="_blank" rel="noopener noreferrer">Go</a><button id="leave-stay">Stay here</button></div>
 <div id="stick" aria-hidden="true" hidden><i id="knob"></i></div>

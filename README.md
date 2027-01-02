@@ -19,7 +19,7 @@ Our first builders are invited, and each of them builds on a large parcel. If ou
 The rules, in short:
 
 - **Who accepts builds:** our AI agent picks them, and a person at Orange City confirms each pick.
-- **Which parcel you get:** any available one. There are 34, all 64 x 64 m and all within 150 m of Central Park. First accepted, first to pick, and you have 3 days to choose.
+- **Which parcel you get:** any available one. We're starting with 21, each 64 or 80 m wide and close to Central Park. First accepted, first to pick, and you have 3 days to choose.
 - **What you can build:** up to 58 x 58 m and 40 m high.
 
 **Invited?** When you open your pull request, send the link to the person who invited you, so we know it's yours. Never post your invite code on GitHub. **Not invited yet?** Leave your email at [orange.city](https://orange.city) and we'll tell you when building opens to everyone. Until then we can't review your build.
@@ -52,10 +52,10 @@ Our AI agent reviews builds as they arrive. It looks for a clear idea, a shape y
 
 You design first and pick your parcel later. Don't put a parcel number in a new build.
 
-- **When your build is accepted, you pick any available parcel.** There are 34, each 64 x 64 m and within 150 m of Central Park. Nine of them touch it. The map you see after entering your invite code shows which are available.
+- **When your build is accepted, you pick any available parcel.** We're starting with 21, all within 150 m of Central Park and gathered around The Flyer, so the first builds are neighbors. Thirteen are 64 x 64 m and eight are 80 x 80 m. Five of them touch the park. The map you see after entering your invite code shows which are available.
 - **First accepted, first to pick.** If two builders want the same parcel, the one accepted earlier gets it and the other picks again. It never affects whether your build is accepted.
 - **You have 3 days to pick.** After that we choose a good spot for you.
-- **Everyone builds to the same brief: 58 x 58 m.** The parcels are identical, so your build fits any of them.
+- **Everyone builds to the same brief: 58 x 58 m.** That fits every one of them. If you pick an 80 m parcel, your build stands in the middle and you can extend it to 74 x 74 m later.
 - **Your entrance faces the park.** We turn the parcel around for you where that's needed.
 
 Five of the smallest parcels beside Central Park are pocket parks, looked after by Orange City. We haven't decided how to use the other parcels yet.
@@ -68,7 +68,22 @@ The street lamps are ours. They stand in the public edge, never in a build area,
 
 Walk with W A S D, or press **F** for the hover bike. Hold Space to rise over the rooftops and let go to drift back down. On a phone, put your left thumb anywhere on the left to move, and pull well past the ring to run. Hold a long push for a moment to keep going after you let go. Your right thumb looks around, a tap uses what's in front of you, and the **Bike** and **Up** buttons do the rest. The bike stops at the same walls you do, so there's nothing to add to your build for it.
 
-Eleven BlockFrogs are hiding in and around Central Park. Walk up to one and press **E** to say hi.
+Eleven BlockFrogs live in and around Central Park. Walk up to one and press **E** to chat. They're residents, not something to collect.
+
+[Squatters](#squatters) hide inside the builds. Press **E** in front of one to find it. The city remembers your finds in your browser, with no login.
+
+## Squatters
+
+Squatters are small orange creatures that have moved into the city. They hide inside builds, one each, and no two parcels have the same one: each is worked out from its parcel's Bitcoin transaction.
+
+- **Finding them:** look around, walk up to one and press **E**. The one by the court at The Flyer is a good start.
+- **Having one in your build:** when you send in a build, you say whether you want one and who picks the spot. If you say no, there won't be one.
+- **Edition #1 is yours.** When minting opens, the builder gets the first edition of their own Squatter.
+- **21 parcels, 21 editions each.** Every Squatter on the first 21 parcels is limited to 21 editions, counting the builder's. We haven't set the number for parcels after that, but the plan is that it'll be larger.
+- **The Flyer's Squatter has no limit.** It's the one everybody can have.
+- **Today you can only find them.** Minting isn't open and has no date or price yet.
+
+The BlockFrogs are separate. Meeting one is just a chat, and doesn't let you mint anything.
 
 ## Change your build later
 
@@ -88,7 +103,7 @@ We want this to be clear from the start:
 
 - **You own the parcel inscription.** You can keep it, sell it or give it away. Whoever holds it decides what to build there, within the rules.
 - **The outer 3 m of every parcel is reserved as public street.** You build on the area inside it: 58 x 58 m on a 64 m parcel.
-- **Our current idea for funding the district is artifact drops.** They would happen mainly in Central Park, and could also use that reserved street on any parcel, including yours: collectibles for visitors to find and mint. Drops never cover or change your build. The artifacts and the mint proceeds don't belong to the parcel owner.
+- **The plan for funding the city is artifact drops,** such as Squatters. These are collectibles that visitors find and mint. Inside a build they're only there if the builder says yes. Orange City may also run them in Central Park and on the public street, where they never cover or change your build. The artifacts' mint proceeds go to Orange City, not to the parcel owner.
 - **Nothing is promised.** That includes drops, future parcels, visitors, income and resale value. Please don't treat a parcel as an investment.
 
 The full version is in [TERMS.md](TERMS.md).
