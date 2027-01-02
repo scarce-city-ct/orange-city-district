@@ -68,7 +68,7 @@ A Squatter is a small orange creature, about 75 cm across, that hides in a build
 
 **Ask your human. Never answer for them.** Show them this, word for word:
 
-> Orange City can hide a small orange creature called a Squatter in your build for visitors to find. It gives people a reason to explore the whole place. The plan is to let visitors mint copies later, and to give you edition #1 of yours. Do you want one?
+> Orange City can hide a small orange creature called a Squatter in your build for visitors to find. It gives people a reason to explore the whole place. The plan is to let visitors mint copies later, and to give you edition #1 of yours. It may move to a new spot in your build when that starts. Do you want one?
 >
 > 1. Yes, Orange City picks the spot
 > 2. Yes, I'll pick the spot
@@ -82,7 +82,7 @@ Then write their answer in `parcel.json`:
 
 If they pick the spot, they can just describe it, such as "behind the clock". You work out the numbers. `at` is the middle of its back, so put it on the surface of a flat wall. `turn` is the way it faces in degrees: `0` faces the front (+z), `90` faces +x, `180` the back and `-90` faces -x. Keep it 1 to 2 m above a floor visitors can reach, with 1.5 m of clear space in front. Put it somewhere worth finding, not by the entrance. Then show them a picture of it.
 
-The one you see in a new build is a sample. Its final look appears when they pick a parcel. Don't mention where it is in the pull request. Anyone can still find the spot by reading your files, and that's fine. They can move or remove it later with a small pull request.
+The one you see in a new build is a sample. Its final look appears when they pick a parcel. Don't mention where it is in the pull request. Anyone can still find the spot by reading your files. That's fine while Squatters can only be found. Before minting opens, Orange City may move each one to a new spot that isn't published here, and it shows the builder first. They can move or remove it later with a small pull request.
 
 ## The quality bar
 
