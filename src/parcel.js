@@ -35,7 +35,8 @@ export function badText(text) {
 }
 
 const ALLOWED = {
-  root: ['version', 'parcel', 'name', 'about', 'builder', 'ground', 'parts', 'models', 'lights', 'signs', 'sounds', 'interactions', 'solids', 'credits'],
+  root: ['version', 'parcel', 'name', 'about', 'builder', 'ground', 'parts', 'models', 'lights', 'signs', 'sounds', 'interactions', 'solids', 'credits', 'squatter'],
+  squatter: ['at', 'turn'],
   part: ['id', 'shape', 'at', 'size', 'turn', 'color', 'surface', 'glow', 'metal', 'rough', 'opacity', 'motion', 'solid'],
   model: ['id', 'file', 'at', 'turn', 'scale', 'motion'],
   light: ['at', 'color', 'power', 'reach'],
@@ -174,6 +175,16 @@ export function checkParcel(p, index, build, files = [], portals = {}) {
     else if (!(q.action === 'sound' ? soundIds : ids).has(q.target)) bad(w, 'target must be the id of something in this parcel')
     inside(q.at, [0, 0, 0], w)
   })
+  // A Squatter is up to 75 cm across. It hangs on something flat, facing out.
+  if (p.squatter !== undefined && p.squatter !== 'yes' && p.squatter !== 'no') {
+    const q = p.squatter, w = 'squatter'
+    if (!q || typeof q !== 'object' || Array.isArray(q)) bad(w, 'must be "yes", "no", or a spot like { "at": [3, 1.4, -2], "turn": 90 }')
+    else if (keys(q, 'squatter', w)) {
+      if (!vec(q.at, 3)) bad(w, 'needs "at": [x, y, z] in metres')
+      else { const t = (num(q.turn) ? q.turn : 0) * Math.PI / 180; inside(q.at, [Math.abs(Math.cos(t)) * .38, .35, Math.abs(Math.sin(t)) * .38], w) }
+      if (q.turn !== undefined && !num(q.turn)) bad(w, '"turn" must be a number of degrees')
+    }
+  }
   if (!(p.parts?.length || p.models?.length)) bad('parcel.json', 'is empty. Add parts or models')
   return out
 }
