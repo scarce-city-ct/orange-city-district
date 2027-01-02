@@ -149,6 +149,29 @@ test('a build at the 1,000-part limit still draws in a few calls', async () => {
   assert.ok(meshes.length <= SURFACES.length + 4, `${meshes.length} meshes`)
   assert.equal(b.solids.length, 1000)
 })
+test('a model used in several places is loaded once, and each copy still moves on its own', async () => {
+  const { buildParcel } = await import('../src/build.js'), THREE = await import('three')
+  let loads = 0, readied = 0, freed = 0
+  const load = async () => {
+    loads++; const scene = new THREE.Group(), map = new THREE.Texture(), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map }))
+    mesh.position.x = 2; map.addEventListener('dispose', () => freed++); scene.add(mesh); return { scene }
+  }
+  const at = [[0, 0, 0], [5, 0, 0], [9, 0, 0]], models = at.map((at, i) => ({ id: `m${i}`, file: i < 2 ? 'chair.glb' : 'lamp.glb', at, scale: i + 1, ...(i === 1 ? { motion: { type: 'spin' } } : {}) }))
+  const b = buildParcel({ parcel: 1, models }, f => f, async () => { readied++ }, load)
+  while (b.loading) await new Promise(r => setTimeout(r))
+  const [one, two, other] = b.root.children.map(h => h.children[0].children[0])
+  assert.equal(loads, 2); assert.equal(readied, 2)
+  assert.notEqual(one, two); assert.equal(one.geometry, two.geometry); assert.equal(one.material.map, two.material.map); assert.notEqual(one.material, other.material)
+  for (const m of [one, two, other]) { assert.equal(m.position.x, 2); assert.ok(m.castShadow && m.receiveShadow) }
+  b.tick(1, .1); assert.equal(b.root.children[0].rotation.y, 0); assert.equal(b.root.children[1].rotation.y, 1)
+  b.use({ action: 'toggle', target: 'm0' }); assert.equal(b.root.children[0].visible, false); assert.equal(b.root.children[1].visible, true)
+  b.dispose(); await new Promise(r => setTimeout(r)); assert.ok(freed >= 2)
+  // Leaving before a model arrives frees it too, and one bad file doesn't stop the others.
+  freed = 0; const c = buildParcel({ parcel: 1, models }, f => f, undefined, load); c.dispose(); while (c.loading) await new Promise(r => setTimeout(r)); assert.ok(freed >= 2); assert.equal(c.root.children[0].children.length, 0)
+  const say = console.error; let said = 0; console.error = () => said++
+  const d = buildParcel({ parcel: 1, models }, f => f, undefined, async f => { if (f === 'chair.glb') throw new Error('no'); return load() }); while (d.loading) await new Promise(r => setTimeout(r)); console.error = say
+  assert.equal(said, 2); assert.deepEqual(d.root.children.map(h => h.children.length), [0, 0, 1])
+})
 test('the example build passes every check', () => { const p = JSON.parse(readFileSync(new URL('../examples/mempool/parcel.json', import.meta.url))); assert.deepEqual(checkParcel(p, 'open', 58, []), []) })
 test('the README, terms and agent instructions tell builders the same rules', () => {
   const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
