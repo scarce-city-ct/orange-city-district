@@ -1,7 +1,7 @@
 {
-  "note": "Each parcel with a Squatter. tx is the parcel's Bitcoin transaction. editions is how many there will be, or \"open\" for no limit. at and turn are only here when Orange City picks the spot. waiting lists the first 21 parcels and their transactions, for when a build arrives. Each gets 21 editions. Check a transaction against the block again before anything is minted from it.",
+  "note": "Each parcel with a Squatter. tx is the parcel's Bitcoin transaction. editions is how many there will be, or \"open\" for no limit. after is what brings a hidden one out: a basket on the court. at and turn are only here when Orange City picks the spot. waiting lists the first 21 parcels and their transactions, for when a build arrives. Each gets 21 editions. Check a transaction against the block again before anything is minted from it.",
   "parcels": {
-    "980": { "tx": "d92571bf81554a237ce99e53308d78d5cceadf047475a64007c701597a4d531e", "editions": "open" }
+    "980": { "tx": "d92571bf81554a237ce99e53308d78d5cceadf047475a64007c701597a4d531e", "editions": "open", "after": "basket" }
   },
   "waiting": {
     "409": "33cb7d464c6977442dfbe3f9851acffbf8fb5e2c87c413c7330a1f8e557e2862",

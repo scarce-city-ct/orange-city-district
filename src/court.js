@@ -4,7 +4,7 @@ import { BALL, facing, makeBall, PERFECT, room, shoot, step } from './ball.js'
 import { HOOPS, hoopSolids, makeHoops } from './hoop.js'
 import { dice } from './stars.js'
 
-const HOMES = [[19.4, .385 + BALL.r, -4.4], [19.4, .385 + BALL.r, -3.6], [19.4, .985 + BALL.r, -3.9], [12.6, .11 + BALL.r, 5.2], [6.7, .11 + BALL.r, -3.9]]
+const HOMES = [[19.4, .385 + BALL.r, -4.4], [19.4, .385 + BALL.r, -3.6], [19.4, .985 + BALL.r, -3.9], [9.6, .11 + BALL.r, .7], [6.7, .11 + BALL.r, -3.9]]
 const FILL = 1.05, TICK = 1 / 240, EDGE = [27, 27] // Seconds from empty to full, one step, and how far a ball may go before it's put back.
 
 /** A leather ball: pebbled, with eight panels. Painted once, for every ball. */
@@ -34,7 +34,7 @@ export function makeCourt(scene, { frame: f, camera, player, solids, tell, swish
     return Object.assign(b, { mesh, dark, home: h, back: 0, call: { at: [h[0], h[1], h[2]], reach: 1.3, prompt: 'Pick up the ball', action: 'run', run: () => take(b) } }) })
   const boxes = () => [...solids(), ...hoopSolids], floor = (x, z) => Math.abs(x - 9) < 10.5 && Math.abs(z) < 17 ? Math.abs(x - 9) < 7.5 && Math.abs(z) < 14 ? .107 : .085 : .06, world = { hoops: HOOPS, boxes: [], floor }
   const mine = [], axis = new THREE.Vector3(), eye = new THREE.Vector3(), ahead = new THREE.Vector3(), hand = new THREE.Vector3(), turn = new THREE.Quaternion(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert()
-  let held = null, power = -1, since = 0, left = 0, streak = 0, stirred = true, sound, lift = 0, sway = 0, last = [0, 0]
+  let held = null, power = -1, since = 0, left = 0, streak = 0, misses = 0, ease = 0, stirred = true, sound, lift = 0, sway = 0, last = [0, 0]
 
   function home(b) { Object.assign(b, makeBall(...b.home), { asleep: true, shot: null }); stirred = true }
   function take(b) { if (held) return; held = b; power = -1; lift = 0; b.asleep = true; b.shot = null; stirred = true }
@@ -45,7 +45,8 @@ export function makeCourt(scene, { frame: f, camera, player, solids, tell, swish
     if (!held || power < 0) return
     const b = held, { look, tilt } = aim(), from = { x: eye.x + look[0] * .42, y: eye.y + .12, z: eye.z + look[1] * .42 }, at = facing(from, look, HOOPS)
     held = null; meter.hidden = true
-    Object.assign(b, from, shoot(from, look, tilt, HOOPS, power), { asleep: false, still: 0, made: null, touched: false, hit: 0, shot: at && { d: at.d, age: 0, told: false } })
+    Object.assign(b, from, shoot(from, look, tilt, HOOPS, power, ease), { asleep: false, still: 0, made: null, touched: false, hit: 0, shot: at && { d: at.d, age: 0, told: false } })
+    if (!at) misses++
     b.wx = -look[1] * -13; b.wz = look[0] * -13; b.wy = 0; power = -1 // Backspin.
   }
 
@@ -66,6 +67,8 @@ export function makeCourt(scene, { frame: f, camera, player, solids, tell, swish
 
   return {
     root, balls, hoops, get held() { return !!held }, get power() { return power }, drop, interactions: mine,
+    /** Shots missed so far, whether one is in the air, and how much easier to make it: 0 is the real game. */
+    get misses() { return misses }, get flying() { return balls.some(b => b.shot && !b.shot.told) }, set ease(v) { ease = v },
     /** Hold to fill the meter, and let go to shoot. */
     charge() { if (held && power < 0) { power = 0; since = 0 } }, release, cancel() { power = -1 },
     listen(ctx) { if (!sound) { const to = ctx.createGain(); to.connect(ctx.destination); sound = { ctx, to } } },
@@ -82,7 +85,7 @@ export function makeCourt(scene, { frame: f, camera, player, solids, tell, swish
         for (const b of going) { b.hit = 0; const had = b.made; step(b, TICK, world); if (b.hit) thud(b); if (!had && b.made && b.shot && !b.shot.told) scored(b) }
         if (Math.round(left / TICK) % 2 === 0) hoops.tick(TICK * 2, going) }
       for (const b of going) {
-        stirred = true; if (b.shot) { b.shot.age += dt; if (!b.shot.told && b.shot.age > 2.6) { b.shot.told = true; streak = 0 } }
+        stirred = true; if (b.shot) { b.shot.age += dt; if (!b.shot.told && b.shot.age > 2.6) { b.shot.told = true; streak = 0; misses++ } }
         // After it drops through, somebody seems to pass it back to you.
         if (b.back > 0 && (b.back -= dt) <= 0) { const dx = eye.x - b.x, dz = eye.z - b.z, d = Math.hypot(dx, dz); if (d > 1.5 && d < 14) { const v = Math.sqrt(1.1 * Math.max(.2, d - 1.1)) + .5; b.vx = dx / d * v; b.vz = dz / d * v } }
         // Walk into one and it rolls away from your feet.
@@ -97,7 +100,7 @@ export function makeCourt(scene, { frame: f, camera, player, solids, tell, swish
         // Carried low in front of you, and brought up to shoot.
         hand.set(.2 - .15 * lift, -.37 + .19 * lift + Math.sin(sway * 2) * .012, -.66 + .05 * lift).applyMatrix4(camera.matrixWorld).applyMatrix4(inv); held.x = hand.x; held.y = hand.y; held.z = hand.z; stirred = true
         held.mesh.quaternion.setFromRotationMatrix(camera.matrixWorld).multiply(turn.setFromAxisAngle(axis.set(.3, 1, .2).normalize(), .5))
-        const at = facing(eye, look, HOOPS), w = at ? room(at.d) : 0; meter.hidden = power < 0
+        const at = facing(eye, look, HOOPS), w = at ? room(at.d) + ease : 0; meter.hidden = power < 0
         if (power >= 0) { meter.style.setProperty('--now', power.toFixed(3)); meter.style.setProperty('--from', (PERFECT - w).toFixed(3)); meter.style.setProperty('--wide', (w * 2).toFixed(3)); meter.classList.toggle('open', !at) }
         if (Math.abs(eye.x) > EDGE[0] + 2 || Math.abs(eye.z) > EDGE[1] + 2) { drop(true); tell('The ball went back to the rack.') }
       }

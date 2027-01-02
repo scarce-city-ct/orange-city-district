@@ -25,3 +25,9 @@ test('it lands on a roof and stays out of ceilings', () => {
   const low = put(() => ({ hits: (x, y) => y > 3 })); low.bike.start(); low.run(5, 0, 0, true); assert.ok(low.player.y <= 3)
 })
 test("it won't start where there is no room", () => { const { bike } = put(() => ({ hits: () => true })); assert.equal(bike.start(), false); assert.equal(bike.on, false) })
+test('its nose stops at a wall too, and turned into one it backs away', () => {
+  const wall = (x, y, z, r = BIKE.radius) => z - r < -20, { player, bike, run } = put(() => ({ hits: wall })); bike.start(); run(8, 1)
+  assert.ok(player.z - BIKE.nose - .5 > -20.05, `the nose is at ${player.z - BIKE.nose - .5}`)
+  const side = put(() => ({ hits: wall })); side.player.z = -18.9; side.player.yaw = Math.PI / 2; side.bike.start(); side.run(1, 0); assert.ok(Math.abs(side.player.z + 18.9) < .01); side.player.yaw = 0; side.run(1.5, 0); assert.ok(side.player.z > -18.1, `${side.player.z}`)
+})
+test('it can hover in place', () => { const { player, bike } = put(() => ({})); bike.start(); player.y = 9; for (let i = 0; i < 120; i++) bike.drive(1 / 60, 0, 0, false, true); assert.ok(Math.abs(player.y - 9) < .05) })

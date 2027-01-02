@@ -20,6 +20,7 @@ import { makeCourt } from './court.js'
 import { hoopSolids } from './hoop.js'
 import { makeRadar } from './radar.js'
 import { makeSquatters } from './squatters.js'
+import { basket, due, makeWelcome, STATUE } from './welcome.js'
 import { frogs as residentFrogs } from '../frogs/frogs.json'
 
 const designs = import.meta.glob(['../parcels/*/parcel.json', '!../parcels/_template/**'], { import: 'default' })
@@ -100,7 +101,9 @@ picture.wet(street, mirrored); street.sky(NIGHT.air)
 // The park sits in the same list as loaded parcels, so its trees and bridges stop you like any wall.
 const live = new Map([['park', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: garden.solids, interactions: garden.interactions, tick: garden.tick }], ['posts', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: posts.solids, interactions: [], tick() {} }]]), LOAD = 110, DROP = 140, turns = new Map()
 let sounds
-const squatters = makeSquatters({ player, placed: residents })
+// The Flyer's Squatter comes out once you've made a basket. Add ?welcome to the address to start over.
+const again = query.has('welcome'); let scored = !again && basket.made()
+const squatters = makeSquatters({ player, placed: residents, hidden: n => residents[n]?.after === 'basket' && !scored && (again || !squatters.found.has(n)) })
 function stream() {
   // On the bike it also looks at where you will be shortly, and starts two builds at a time so nothing stutters.
   const go = bike.ahead, far = (f, x, z) => Math.max(0, Math.hypot(x - f.cx, z - f.cz) - f.size / 2), near = [...built].filter(([i]) => frames[i]).map(([i, load]) => ({ i, load, f: frames[i], d: Math.min(far(frames[i], player.x, player.z), far(frames[i], player.x + go.x, player.z + go.z)) })).sort((a, b) => a.d - b.d)
@@ -145,9 +148,9 @@ const floor = () => { let y = garden.floor(player.x, player.z); near((s, lx, lz)
 
 // The bike is wider than you are, and only the lake's edge, not its water, gets in its way. Over the water it hovers.
 const inside = (x, y, z, r, tall) => { const keep = [player.x, player.z]; player.x = x; player.z = z
-  const hit = near((s, lx, lz) => Math.abs(lx - s.at[0]) < s.half[0] + r && Math.abs(lz - s.at[2]) < s.half[2] + r && s.at[1] + s.half[1] > y + (r > .5 ? STEP : 0) && s.at[1] - s.half[1] < y + tall)
+  const hit = near((s, lx, lz) => Math.abs(lx - s.at[0]) < s.half[0] + r && Math.abs(lz - s.at[2]) < s.half[2] + r && s.at[1] + s.half[1] > y + (r >= .5 ? STEP : 0) && s.at[1] - s.half[1] < y + tall)
   ;[player.x, player.z] = keep; return hit }
-const bike = makeBike(scene, { player, floor, hits: (x, y, z) => inside(x, y, z, BIKE.radius, BIKE.tall) || x < -60 || z < -60 || x > width * LOT + 60 || z > height * LOT + 60 })
+const bike = makeBike(scene, { player, floor, hits: (x, y, z, r = BIKE.radius) => inside(x, y, z, r, BIKE.tall) || x < -60 || z < -60 || x > width * LOT + 60 || z > height * LOT + 60 })
 function ride() {
   if (leaving || garden.blocked(player.x, player.z) && bike.on) return bike.on && tell('There’s water below. Ride to the shore to get off.')
   pond.talk.close(); squatters.close(); touch.stop(); court?.drop(); if (bike.on) bike.leave(); else { player.fixed = false; if (!bike.start()) tell('There isn’t room for the bike here. Try out on the street.') }
@@ -164,7 +167,10 @@ const pond = makeFrogs(scene, { ready: picture.ready, frogs: places, urls: frogU
 live.set('frogs', { f: { cx: 0, cz: 0, size: 1e6, dir: 1 }, solids: pond.solids, interactions: pond.interactions, tick: pond.tick })
 
 // The court by the Flyer. Its hoops and balls belong to the city, so they are here and not in the parcel's own file.
-const FLYER = 980, COURT = built.has(FLYER) && frames[FLYER], court = COURT && makeCourt(scene, { frame: COURT, camera, player, meter: $('meter'), tell, solids: () => live.get(FLYER)?.solids ?? [], swish() { const a = live.get(FLYER)?.audio?.get('swish'); if (a) { if (a.isPlaying) a.stop(); a.play() } } })
+const FLYER = 980, COURT = built.has(FLYER) && frames[FLYER], court = COURT && makeCourt(scene, { frame: COURT, camera, player, meter: $('meter'), tell, solids: () => live.get(FLYER)?.solids ?? [], swish() { const a = live.get(FLYER)?.audio?.get('swish'); if (a) { if (a.isPlaying) a.stop(); a.play() }
+  if (!scored) { scored = true; basket.keep(); setTimeout(() => { squatters.reveal(FLYER); if (welcome && !welcome.over) glance(...STATUE, 4.5); else if (!squatters.found.has(FLYER)) tell('Something popped up on the statue’s shoe. Fly up and look.') }, 1500) } } })
+// Turns the view to something on the Flyer's parcel, until you look around yourself.
+let glanced; function glance(x, z, y) { glanced = { x: COURT.cx + x * COURT.dir, y, z: COURT.cz + z * COURT.dir, lift: .04, left: 1.5 }; watching = true }
 if (court) live.set('court', { f: COURT, solids: hoopSolids, interactions: court.interactions, tick: court.tick, get stirred() { return court.stirred } })
 
 const MARKS = [...[...built.keys()].filter(i => frames[i] && i !== TRY).map(i => ({ x: frames[i].cx, z: frames[i].cz, color: '#ff9a26', drawn: true })), { x: garden.island[0], z: garden.island[1], color: '#9be38a' }]
@@ -180,11 +186,11 @@ const face = (yaw, pitch) => { watching = false; player.yaw += yaw; player.pitch
 canvas.addEventListener('pointermove', e => { if (mouse.look?.id !== e.pointerId) return; mouse.far += Math.abs(e.clientX - mouse.look.x) + Math.abs(e.clientY - mouse.look.y); face((mouse.look.x - e.clientX) * .004, (mouse.look.y - e.clientY) * .004); mouse.look.x = e.clientX; mouse.look.y = e.clientY })
 const touch = makeTouch(canvas, { ring: $('stick'), knob: $('knob'), pill: $('going'), hint: $('how'), turn: face, tap() { if (squatters.open) squatters.close(); else if (pond.talk.with === null && !court?.held) use() } })
 const up = e => { if (mouse.look?.id === e.pointerId) { mouse.look = null; clearTimeout(mouse.hold); court?.release() } }
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); $('use').addEventListener('click', () => use())
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); $('prompt').addEventListener('click', () => { if (!court?.held) { listen(); use(); canvas.focus() } })
 // With a ball in your hands the same button shoots: hold it, and let go in the green.
 $('use').addEventListener('pointerdown', e => { if (court?.held) { e.preventDefault(); $('use').setPointerCapture(e.pointerId); court.charge() } }); $('use').addEventListener('pointerup', () => court?.release()); $('use').addEventListener('pointercancel', () => court?.cancel()); $('use').addEventListener('contextmenu', e => e.preventDefault())
 $('ride').addEventListener('click', () => { listen(); ride(); canvas.focus() }); let rising = false
-$('rise').addEventListener('pointerdown', e => { e.preventDefault(); $('rise').setPointerCapture(e.pointerId); rising = true }); for (const k of ['pointerup', 'pointercancel']) $('rise').addEventListener(k, () => { rising = false }); $('rise').addEventListener('contextmenu', e => e.preventDefault())
+$('rise').addEventListener('pointerdown', e => { e.preventDefault(); $('rise').setPointerCapture(e.pointerId); rising = true }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) $('rise').addEventListener(k, () => { rising = false }); $('rise').addEventListener('contextmenu', e => e.preventDefault())
 
 function listen() {
   if (sounds) return
@@ -212,22 +218,22 @@ addEventListener('keydown', e => { if (e.code === 'Escape') leaving ? offer() : 
 function look() {
   target = undefined; let best = Infinity
   $('about').hidden = bike.on || !!court?.held
-  if (court?.held) { $('prompt').hidden = !!leaving; $('prompt').textContent = coarse ? 'Hold Shoot, and let go in the green' : 'Hold E or the mouse button, and let go in the green'; $('use').hidden = !coarse; $('use').textContent = 'Shoot'; return }
-  $('use').textContent = 'Use'
-  if (!bike.on) for (const b of live.values()) for (const q of b?.interactions ?? []) {
+  if (court?.held) { $('prompt').hidden = !!leaving; $('prompt').classList.remove('tap'); $('prompt').textContent = coarse ? 'Hold Shoot, and let go in the green' : 'Hold E or the mouse button, and let go in the green'; $('use').hidden = !coarse; $('use').textContent = 'Shoot'; return }
+  for (const b of live.values()) for (const q of b?.interactions ?? []) {
+    if (bike.on && !q.ride) continue // From the bike you can only greet a Squatter.
     const d = Math.hypot((player.x - b.f.cx) * b.f.dir - q.at[0], player.y + 1 - q.at[1], (player.z - b.f.cz) * b.f.dir - q.at[2])
     if (d < q.reach + 1 && d < best) { best = d; target = { b, q } }
   }
   if (pond.talk.with !== null) target = undefined
-  $('prompt').hidden = !target || !!leaving; if (target) $('prompt').textContent = `E  ${target.q.prompt}`
-  $('use').hidden = !(target && matchMedia('(pointer: coarse)').matches)
+  $('prompt').hidden = !target || !!leaving; if (target) { $('prompt').classList.toggle('tap', coarse); $('prompt').textContent = coarse ? target.q.prompt : `E  ${target.q.prompt}` }
+  $('use').hidden = true // Only for shooting. On a phone the words themselves are the button.
 }
 function use() {
   if (!target || leaving) return
   const { b, q } = target
   if (q.action === 'portal') { const p = portals[q.target]; if (p?.parcel === b.index) { keys.clear(); offer(p) } return }
   if (q.action === 'say') { $('said').textContent = q.text; $('said').hidden = false; saidUntil = clock.elapsedTime + 6 }
-  else if (q.action === 'run') { keys.delete('KeyE'); q.run() }
+  else if (q.action === 'run') { keys.delete('KeyE'); if (bike.on && bike.up < .6) { bike.stop(); signs() } q.run() }
   else if (q.action === 'talk') { $('said').hidden = true; q.talk() }
   else if (q.action === 'sound') { const a = b.audio?.get(q.target); if (a) a.isPlaying ? a.pause() : a.play() }
   else b.use(q)
@@ -280,6 +286,8 @@ addEventListener('resize', resize); resize()
 if (/(^|\.)orange\.city$/.test(location.hostname)) $('home').hidden = false
 const placed = location.hash.slice(1).replace('fps', '') || document.documentElement.dataset.start
 if (Object.hasOwn(PLACES, placed) && !query.has('view') && !query.has('from') && !frames[wanted]) goTo(placed)
+// The first visit has a small quest.
+const welcome = COURT && placed === 'flyer' && !['view', 'from', 'shot', 'open', 'parcel'].some(k => query.has(k)) && due({ found: squatters.found.has(FLYER), again }) ? makeWelcome(scene, { frame: COURT, player, camera, bike, court, glance, touch: coarse, scored: () => scored, done: () => tell('More Squatters move in with every new build. Keep looking.') }) : undefined
 addEventListener('hashchange', () => { const n = location.hash.slice(1); if (Object.hasOwn(PLACES, n)) goTo(n) })
 $('go').addEventListener('change', e => { if (e.target.value) goTo(e.target.value); e.target.value = ''; canvas.focus() })
 
@@ -306,7 +314,7 @@ function frame() {
   let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + touch.forward, s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + touch.side
   const n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') ? 11 : 4.5 + 6.5 * touch.run) * dt / n
   if (bike.on && !leaving) {
-    bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
+    bike.drive(dt, THREE.MathUtils.clamp(f, -1, 1), THREE.MathUtils.clamp(s, -1, 1), on('Space') || rising, squatters.open); if (!bike.on) { if (garden.blocked(player.x, player.z)) { bike.start(); tell('There’s water below. Ride to the shore to get off.') } signs() }
   } else if (!player.fixed && !leaving) {
     const dx = (Math.sin(player.yaw) * -f + Math.cos(player.yaw) * s) * v, dz = (-Math.cos(player.yaw) * f - Math.sin(player.yaw) * s) * v
     advance(player, dx, dz, blocked, floor)
@@ -315,15 +323,16 @@ function frame() {
     player.fall -= 14 * dt; player.y += player.fall * dt
     if (player.y <= g || (player.fall <= 0 && player.y - g < STEP * .6 && player.fall > -3)) { player.y = g; player.fall = 0 }
   }
-  const to = pond.facing ?? squatters.facing
+  if (glanced && (glanced.left -= dt) < 0) glanced = undefined // Counted in frames drawn, so a slow phone turns all the way too.
+  const to = pond.facing ?? squatters.facing ?? glanced
   if (!to) watching = true
   else if (watching && !bike.on) {
-    const far = Math.hypot(to.x - player.x, to.z - player.z), yaw = Math.atan2(player.x - to.x, player.z - to.z), pitch = Math.max(-1.2, Math.atan2(to.y - player.y - 1.68, far) - camera.fov * Math.PI / 180 * .27), k = 1 - Math.exp(-dt * 5)
+    const far = Math.hypot(to.x - player.x, to.z - player.z), yaw = Math.atan2(player.x - to.x, player.z - to.z), pitch = Math.max(-1.2, Math.atan2(to.y - player.y - 1.68, far) - camera.fov * Math.PI / 180 * (to.lift ?? .27)), k = 1 - Math.exp(-dt * 5)
     player.yaw += Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)) * k; player.pitch += (pitch - player.pitch) * k
   }
   draw(t, dt)
   radar.tick(t, dt, player, bike.on, trial || tryLoad ? [...MARKS, { x: frames[TRY].cx, z: frames[TRY].cz, color: '#ff9a26' }] : MARKS)
-  look(); if (t > saidUntil) $('said').hidden = true
+  look(); welcome?.tick(t, { close: target?.q.squatter === FLYER, open: squatters.with === FLYER, busy: pond.talk.with !== null || !!leaving || !$('panel').hidden }); if (t > saidUntil) $('said').hidden = true
   canvas.dataset.ready = String([...built.keys()].filter(i => live.has(i)).every(i => live.get(i) && !live.get(i).loading))
   if (cover && (canvas.dataset.ready === 'true' || t > 12)) { const c = cover; cover = null; c.style.setProperty('--x', `${player.x / (width * LOT) * 100}%`); c.style.setProperty('--y', `${player.z / (height * LOT) * 100}%`); c.className = 'off'; setTimeout(() => c.remove(), 950) }
   if (meter) { frames20++; if (t - since > .5) { meter.textContent = `${Math.round(frames20 / (t - since))} frames a second, ${picture.level} quality at ${Math.round(picture.scale * 100)}%`; since = t; frames20 = 0 } }

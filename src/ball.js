@@ -18,15 +18,15 @@ export function facing(from, look, hoops) {
   return best
 }
 
-/** The speed a ball leaves your hands with. `power` is 0 to 1, from the meter. */
-export function shoot(from, look, tilt, hoops, power) {
+/** The speed a ball leaves your hands with. `power` is 0 to 1, from the meter. `ease` widens the green part, and how far off you may look, for a first try. */
+export function shoot(from, look, tilt, hoops, power, ease = 0) {
   const at = facing(from, look, hoops)
   if (!at) { const v = 3.5 + 8 * power, up = Math.min(1.35, Math.max(-.9, tilt + .3)); return { vx: look[0] * Math.cos(up) * v, vy: Math.sin(up) * v, vz: look[1] * Math.cos(up) * v } }
   const d = Math.max(.35, at.d), h = at.hoop.y - from.y, up = Math.min(1.4, Math.PI / 4 + Math.atan2(h, d) / 2 + .13)
   const right = Math.sqrt(BALL.g * d * d / (2 * Math.cos(up) ** 2 * (d * Math.tan(up) - h)))
-  const miss = power - PERFECT, past = Math.sign(miss) * Math.max(0, Math.abs(miss) - room(d)), v = right * (1 + past * .5)
+  const miss = power - PERFECT, past = Math.sign(miss) * Math.max(0, Math.abs(miss) - room(d) - ease), v = right * (1 + past * .5)
   // Looking a little to one side is forgiven. More than that, and the ball goes where you look.
-  const wide = -Math.sign(at.off) * Math.max(0, Math.abs(at.off) - FORGIVE), a = Math.atan2(at.hoop.z - from.z, at.hoop.x - from.x) + wide
+  const wide = -Math.sign(at.off) * Math.max(0, Math.abs(at.off) - FORGIVE - ease * 2), a = Math.atan2(at.hoop.z - from.z, at.hoop.x - from.x) + wide
   return { vx: Math.cos(a) * Math.cos(up) * v, vy: Math.sin(up) * v, vz: Math.sin(a) * Math.cos(up) * v }
 }
 

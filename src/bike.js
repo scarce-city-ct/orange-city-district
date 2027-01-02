@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export const BIKE = { top: 27, climb: 11, sink: 5, land: 15, ceiling: 46, radius: .95, tall: 1.7 } // metres, and metres a second
+export const BIKE = { top: 27, climb: 11, sink: 5, land: 15, ceiling: 46, radius: .95, tall: 1.7, nose: 1.55 } // metres, and metres a second
 const TRAIL = 26, V = (...a) => new THREE.Vector3(...a)
 
 // Everything points along -z, the way you face when you look north.
@@ -56,7 +56,7 @@ function pool(color, size, additive) {
   m.renderOrder = additive ? 3 : 2; return m
 }
 
-/** `hits(x, y, z)` says whether the bike would be inside something there. `floor(y)` is the height of whatever is under the player. */
+/** `hits(x, y, z, r)` says whether something r metres wide each way would be inside something there. Without r, it's the bike. `floor(y)` is the height of whatever is under the player. */
 export function makeBike(scene, { player, hits, floor }) {
   const root = new THREE.Group(), lean = new THREE.Group(), shade = pool('#0b0a1e', [2.3, 4.4]), light = pool('#ff8a1c', [3, 4.6], true); lean.add(...model()); root.add(lean); root.visible = shade.visible = light.visible = false
   const spots = new Float32Array(TRAIL * 6), tail = new THREE.BufferGeometry(), past = []
@@ -83,21 +83,26 @@ export function makeBike(scene, { player, hits, floor }) {
       const gain = ctx.createGain(), soft = ctx.createBiquadFilter(), low = ctx.createOscillator(), high = ctx.createOscillator(); gain.gain.value = 0; soft.type = 'lowpass'; soft.frequency.value = 260; low.type = 'sawtooth'; high.type = 'triangle'; low.frequency.value = 55; high.frequency.value = 110.7
       low.connect(soft); high.connect(soft); soft.connect(gain); gain.connect(ctx.destination); low.start(); high.start(); hum = { gain, soft, low, high }
     },
-    /** `go` and `turn` run from -1 to 1. */
-    drive(dt, go, turn, rise) {
+    /** `go` and `turn` run from -1 to 1. `hold` keeps it at this height. */
+    drive(dt, go, turn, rise, hold) {
       const k = speed() / BIKE.top; player.yaw -= turn * (1.9 - .75 * k) * dt
       const want = go > 0 ? go * BIKE.top : go * 7, pull = 1 - Math.exp(-dt * (Math.abs(want) > speed() ? 1.5 : 1.9)), tx = -Math.sin(player.yaw) * want, tz = -Math.cos(player.yaw) * want
       // It drifts a little: the speed it has keeps turning towards the way it points.
       const grip = 1 - Math.exp(-dt * 3.2), s = speed(), dir = vx * -Math.sin(player.yaw) + vz * -Math.cos(player.yaw) < 0 ? -1 : 1
       vx += (-Math.sin(player.yaw) * s * dir - vx) * grip; vz += (-Math.cos(player.yaw) * s * dir - vz) * grip; vx += (tx - vx) * pull; vz += (tz - vz) * pull
       // Small steps, so it can't jump through a thin wall when frames run long.
-      const n = Math.max(1, Math.ceil(speed() * dt / .5))
+      const n = Math.max(1, Math.ceil(speed() * dt / .5)), endAt = (x, z, k) => hits(x - Math.sin(player.yaw) * BIKE.nose * k, player.y, z - Math.cos(player.yaw) * BIKE.nose * k, .5)
+      // It is longer than it is wide, so its two ends stop at walls too. An end that is already in one can still come out.
+      const stuck = [1, -1].filter(k => endAt(player.x, player.z, k)), stops = (x, z) => hits(x, player.y, z) || [1, -1].some(k => !stuck.includes(k) && endAt(x, z, k))
       for (let i = 0; i < n; i++) {
         const dx = vx * dt / n, dz = vz * dt / n
-        if (hits(player.x + dx, player.y, player.z)) vx *= -.12; else player.x += dx
-        if (hits(player.x, player.y, player.z + dz)) vz *= -.12; else player.z += dz
+        if (stops(player.x + dx, player.z)) vx *= -.12; else player.x += dx
+        if (stops(player.x, player.z + dz)) vz *= -.12; else player.z += dz
       }
-      const ground = floor(player.y), want_y = landing ? -BIKE.land : rise ? BIKE.climb * Math.min(1, Math.max(0, (BIKE.ceiling - player.y) / 4)) : -BIKE.sink
+      // Turned into a wall, it backs away from it.
+      if (stuck.length === 1) { const k = stuck[0], x = player.x + Math.sin(player.yaw) * k * 5 * dt, z = player.z + Math.cos(player.yaw) * k * 5 * dt; if (!hits(x, player.y, z)) { player.x = x; player.z = z }
+        const into = (vx * -Math.sin(player.yaw) + vz * -Math.cos(player.yaw)) * k; if (into > 0) { vx += Math.sin(player.yaw) * k * into; vz += Math.cos(player.yaw) * k * into } }
+      const ground = floor(player.y), want_y = hold ? 0 : landing ? -BIKE.land : rise ? BIKE.climb * Math.min(1, Math.max(0, (BIKE.ceiling - player.y) / 4)) : -BIKE.sink
       vy += (want_y - vy) * (1 - Math.exp(-dt * 3.5)); let y = player.y + vy * dt
       if (vy > 0 && hits(player.x, y, player.z)) { y = player.y; vy = 0 }
       if (y <= ground) { y = player.y < ground ? Math.min(ground, player.y + 4 * dt) : ground; vy = Math.max(0, vy) }
